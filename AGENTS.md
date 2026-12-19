@@ -18,7 +18,9 @@ npm install
 npm test
 ```
 
-Chaque test doit afficher `tout est bon`. Les tests simulent les annonces Vinted et l'IA (aucun accès réseau). Ajoute un test dans `tests/` pour chaque nouvelle fonction.
+`npm test` lance automatiquement tous les fichiers `tests/t_*.js` (voir `tests/run.js`) : pour ajouter un test, crée `tests/t_xxx.js`, **ne modifie pas `package.json`**. Tout doit finir par `tout est bon`. Les tests simulent les annonces Vinted et l'IA (aucun accès réseau). Ajoute un test pour chaque nouvelle fonction.
+
+**Lance `npm test` avant d'ouvrir ou de mettre à jour une PR, et colle le résultat dans sa description.** Une PR dont les tests n'ont pas été lancés n'est pas relue. `tests/t_jeux.js` et `tests/JEUX_BASELINE.md` sont la référence de la cote jeux : si ta PR change un résultat, mets à jour la référence et explique pourquoi c'est mieux.
 
 ## Travailler à plusieurs
 
@@ -28,4 +30,5 @@ Chaque test doit afficher `tout est bon`. Les tests simulent les annonces Vinted
 
 ## Tâches ouvertes
 
-- **Mots exclus** : un champ « Mots exclus » dans l'onglet Prix (Jeux vidéo et Tout Vinted). Les annonces dont le titre contient un de ces mots, ou un mot qui commence par lui (« cassé » écarte aussi « cassée »), sont retirées du calcul. Les mots sont séparés par des virgules, enregistrés dans la clé `excl`, et l'appli affiche « n annonces écartées ». Quand on change les mots, le calcul se refait sans nouvelle requête.
+- **Mots exclus en Tout Vinted** : les mots exclus existent pour la cote jeux (`exclusions.js`, clé `excl`, PR #5). Les appliquer aussi à l'estimateur Tout Vinted (`estimapp.js`), avec le même champ et la même clé.
+- **Pondération par l'âge des annonces** : `lot.js` contient `ageWeightedMedian` (PR #4), pas encore utilisé dans le prix. Ne le brancher qu'avec une preuve chiffrée sur `t_jeux.js`, et en gardant le calcul actuel quand les dates manquent.

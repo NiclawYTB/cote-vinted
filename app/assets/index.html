@@ -49,6 +49,12 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 
+  /* Mots exclus de la cote jeux */
+  .exclusions{padding:12px;background:var(--paper2);border:1px solid var(--rule);border-radius:6px}
+  .exhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .exswitch{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mu)}
+  .exswitch input{width:auto;min-width:0;margin:0}
+  .exclusions .hint{margin-top:6px}
   /* Bloc cote : la pastille prix est le seul élément appuyé de l'appli */
   .cote{padding:4px 0 12px;border-bottom:1px solid var(--rule)}
   .cote .l{font-size:14px;color:var(--mu);margin:2px 0 6px}
@@ -424,6 +430,7 @@
   <button data-mode="cat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Catalogue</button><button data-mode="srch"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg>Recherche</button><button data-mode="one"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.6"/></svg>Prix</button><button data-mode="lot"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="15" width="16" height="4.5" rx="1"/><rect x="5" y="9.8" width="14" height="4.5" rx="1"/><rect x="6" y="4.5" width="12" height="4.5" rx="1"/></svg>Lot</button><button data-mode="stock"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l8.5-4.5 8.5 4.5v8L12 21l-8.5-4.5z"/><path d="M3.5 8.5L12 13l8.5-4.5"/><path d="M12 13v8"/><path d="M7.8 6.2l8.5 4.6"/></svg>Stock</button>
 </nav>
 <script src="stats.js"></script>
+<script src="exclusions.js"></script>
 <script src="parse.js"></script>
 <script src="query.js"></script>
 <script src="lot.js"></script>

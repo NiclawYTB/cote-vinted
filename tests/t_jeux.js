@@ -62,12 +62,16 @@ console.log('     référence annonces inexploitables', JSON.stringify({
   retained: noisyStats.items.map((x) => ({ title: x.title, price: x.price }))
 }));
 test(noisyStats.total === 4, 'annonces cassées / prix invalides ignorés avant comparaison');
+test(noisyStats.items.some((x) => /je recherche/i.test(x.title)), 'annonce formulée comme une recherche conservée par le moteur actuel');
 test(noisyStats.out['sans titre'] === 2, 'titres absents comptabilisés comme sans titre');
 test(noisyStats.items.every((x) => Number.isFinite(x.price) && x.price > 0), 'aucun prix non numérique ou nul retenu');
 
 // 5. Données absentes ou mal formées : comportement actuel explicite.
 test(L.strictStats('Mario Kart 8 Deluxe Switch', [], 'cib').n === 0, 'liste vide sans erreur');
 test(L.strictStats('Mario Kart 8 Deluxe Switch', null, 'cib').n === 0, 'source null sans erreur');
+assert.throws(() => L.strictStats('Mario Kart 8 Deluxe Switch', [null], 'cib'), TypeError);
+checks++;
+console.log('ok  ', 'élément null dans une liste : limite actuelle explicitement relevée');
 test(L.matchWhy('Mario Kart 8 Deluxe Switch', '').why === 'sans titre', 'titre vide signalé sans titre');
 test(L.parseLine('') === null, 'ligne vide ignorée');
 test(L.parseLine('Mario Kart 8 Deluxe Switch').plat === 'Switch', 'plateforme extraite de la ligne');

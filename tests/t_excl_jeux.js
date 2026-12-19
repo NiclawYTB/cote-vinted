@@ -43,6 +43,7 @@ const vintedRow = () => { const t = txt(); const m = /Annonces Vinted\s*\d+ en v
   const calls0 = vintedCalls;
   const p0 = vintedRow();
   ok($('exclWords'), 'champ « Mots exclus » affiché pour un jeu');
+  ok(/Fiabilité \d+\/100/.test(txt()), 'score de fiabilité affiché (PR #8)');
   ok(/0 annonce écartée/.test(txt()), 'aucune annonce écartée au départ');
 
   $('exclWords').value = 'envoi, cassé';

@@ -1,6 +1,6 @@
 // Suivi local des annonces de jeux disparues. Aucune requête réseau n'est déclenchée ici.
 (function (root) {
-  const KEY = 'gs:seen', VERSION = 1, MAX_AGE = 60 * 86400000, MAX_ITEMS = 120, MAX_GONE = 40;
+  const KEY = 'gs:seen', VERSION = 1, MAX_AGE = 60 * 86400000, MAX_ITEMS = 120, MAX_GONE = 40, MAX_QUERIES = 8, MAX_BYTES = 30000;
   const read = (storage) => {
     try {
       const value = JSON.parse(storage.getItem(KEY) || 'null');
@@ -48,7 +48,14 @@
     const tracked = Object.entries(merged).sort((a, b) => (a[1].rank || 0) - (b[1].rank || 0)).slice(0, MAX_ITEMS);
     data.q[key] = { at: now, items: Object.fromEntries(tracked), gone };
     for (const [q, value] of Object.entries(data.q)) if (!value || now - (value.at || 0) > MAX_AGE) delete data.q[q];
-    try { storage.setItem(KEY, JSON.stringify(data)); } catch (_) {}
+    let queries = Object.keys(data.q).sort((a, b) => data.q[b].at - data.q[a].at);
+    queries.slice(MAX_QUERIES).forEach((q) => delete data.q[q]);
+    let serialized = JSON.stringify(data);
+    while (serialized.length > MAX_BYTES && queries.length) {
+      delete data.q[queries.pop()];
+      serialized = JSON.stringify(data);
+    }
+    try { storage.setItem(KEY, serialized); } catch (_) {}
     return gone.map((item) => ({ ...item, status: item.misses >= 2 ? 'probably_removed' : 'unknown' }));
   }
   function list(storage, query, now) {

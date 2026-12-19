@@ -4,6 +4,9 @@
   const S = VH.stats, P = VH.parse, Q = VH.query, V = VH.vparse;
   // Mots exclus (exclusions.js). S'il manque, on ne filtre rien plutôt que de bloquer l'appli.
   const X = VH.exclusions || { filter: (items) => ({ items: (items || []).slice(), removed: 0 }) };
+  // Historique des cotes (gamehistory.js). S'il manque, rien n'est enregistré ni affiché.
+  const GH = VH.gameHistory || { listingCount: () => 0, record: () => false, render: () => '' };
+  let historyDays = 30;
   // Texte envoyé à chaque site (query.js) : faute de frappe corrigée, mots d'état retirés, en anglais pour PriceCharting.
   const sq = (id, q) => encodeURIComponent(Q.forSource(id, q));
   const SOURCES = [
@@ -291,8 +294,13 @@
     // Faute de frappe corrigée avant d'interroger les sites (« Minceaft » → « minecraft ») : on le dit.
     const typo = isGame(st.q) ? Q.fix(searchQ()).fixed : [];
     const typoTxt = typo.length ? `<div class="hint">Recherché sur les sites : « ${esc(Q.forSource('vinted', searchQ()))} » (orthographe corrigée).</div>` : '';
+    const confCls = { 'élevée': 'affaire', moyenne: 'ok', faible: 'cher' }[e.conf];
     const confidenceCls = confidence ? ({ élevé: 'affaire', moyen: 'ok', faible: 'cher' }[confidence.level]) : '';
     const confidenceHtml = confidence ? `<div class="p"><span class="vd ${confidenceCls}">Fiabilité ${confidence.score}/100 · ${confidence.level}</span></div><div class="p">${confidence.insufficient ? 'Attention : données insuffisantes pour confirmer cette cote.' : 'Score calculé à partir des annonces déjà chargées.'} ${esc(confidence.reasons.join(', '))}</div>` : '';
+    const historyReady = SOURCES.every((src) => !st.res[src.id] || st.res[src.id].status !== 'loading');
+    const historyCount = confidence ? confidence.count : GH.listingCount(ok);
+    if (isGame(st.q) && !st.busy && historyReady && est != null && historyCount > 0)
+      GH.record(localStorage, st.q, st.pcref, { price: est, count: historyCount, confidenceScore: confidence ? confidence.score : null, confidence: confidence ? confidence.level : e.conf });
     const vin = ok.vinted;
     const quick = est != null ? Math.floor(est * 0.85 * 2) / 2 : null;
     const patient = est != null ? Math.max(est, Math.min(vin ? vin.med : est * 1.1, est * 1.2)) : null;
@@ -304,6 +312,7 @@
     $('m').innerHTML = (est != null ? `<div class="cote"><div class="l">Prix conseillé sur Vinted</div><div class="v">${eur(est)}</div>
         <div class="p">D'après les ${esc(e.basis)}${e.flags.length ? '. ' + esc(e.flags.join(', ')).replace(/^./, (c) => c.toUpperCase()) : ''}.</div>
         ${isGame(st.q) ? (L.isAcc(st.q) ? `<div class="p">Accessoire : prix ${st.pcref === 'neuf' ? '<b>neuf scellé</b>' : '<b>sans boîte</b>, packs et lots écartés'}</div>` : `<div class="p">État : <b>${{ cib: 'complet (boîte + notice)', loose: 'jeu seul (cartouche ou CD sans boîte)', neuf: 'neuf scellé' }[st.pcref]}</b> (à changer à côté du prix d'achat)</div>`) : ''}
+        ${confidenceHtml || (e.conf ? `<span class="vd ${confCls}">Confiance ${e.conf}</span><div class="p">${esc(e.confWhy.join(', '))}</div>` : '')}
         ${tdy ? `<div class="p">${tdy.pct > 0 ? 'En hausse de ' + tdy.pct : tdy.pct < 0 ? 'En baisse de ' + -tdy.pct : 'Stable, 0'} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR')} (${eur(tdy.v)})</div>` : ''}
         ${vin && vin.fav != null ? `<div class="p">${String(vin.fav).replace('.', ',')} favoris en moyenne par annonce Vinted</div>` : ''}
         ${outTxt ? `<div class="p">Annonces écartées : ${esc(outTxt)}.</div>` : ''}
@@ -323,7 +332,7 @@
         <div class="row" style="margin-top:10px"><button class="btn g wide" data-addstock="1">Ajouter au stock</button></div>
       </div>`
       : `<div class="hint">${st.busy ? 'Recherche en cours sur Vinted, Leboncoin, eBay, PriceCharting et Micromania…' : e.flags.includes('aucune annonce fiable') ? 'Aucune annonce fiable : pas de prix donné. Vérifie le nom et la console, ou raccourcis la recherche.' : 'Pas assez de données.'}</div>`)
-      + confidenceHtml + typoTxt + (isGame(st.q) ? exclusionPanel() : '') + SOURCES.map(srcRow).join('')
+      + typoTxt + (isGame(st.q) ? GH.render(localStorage, st.q, st.pcref, historyDays) + exclusionPanel() : '') + SOURCES.map(srcRow).join('')
       + '<div class="hint">« vendus » et « cote jeux » sont des prix réellement payés, « en vente » des prix demandés, « magasin » sert de comparaison. Les ventes Vinted détectées apparaissent quand tu refais la même recherche plus tard. Touche une source pour voir ses annonces.</div>';
   }
 
@@ -367,6 +376,8 @@
     render();
   });
   document.addEventListener('click', (e) => {
+    const period = e.target.closest('[data-gh-days]');
+    if (period) { historyDays = Number(period.dataset.ghDays) || 30; render(); return; }
     if (e.target.closest('[data-addstock]') && VH.stock) {
       const ok = Object.fromEntries(SOURCES.map((s) => [s.id, st.res[s.id] && st.res[s.id].stats]));
       const est = estNow(ok).est;

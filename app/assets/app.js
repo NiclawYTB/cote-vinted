@@ -182,11 +182,18 @@
     const prev = store.get(key, null);
     const ids = new Set(r.items.map((i) => String(i.id)));
     const minId = Math.min(...r.items.map((i) => Number(i.id)).filter(Number.isFinite));
-    const gone = store.get(gk, []);
-    if (prev) {
+    // Une annonce revenue dans les résultats n'était pas vendue : on la retire des ventes détectées.
+    const gone = store.get(gk, []).filter((g) => !ids.has(String(g.id)));
+    // Deux recherches à moins de 20 min d'écart : une annonce absente a souvent juste glissé dans le classement.
+    // On ne compte une disparition qu'après ce délai (idée reprise de la PR #1, sans second système de suivi).
+    if (prev && Date.now() - (prev.at || 0) >= 20 * 60000) {
       for (const [id, it] of Object.entries(prev.items)) {
         if (!ids.has(id) && Number(id) >= minId && !gone.some((g) => g.id === id)) gone.push({ id, p: it.p, t: it.t, at: Date.now() });
       }
+    } else if (prev) {
+      // Trop tôt pour juger : on garde l'observation précédente comme référence.
+      store.set(gk, gone);
+      return;
     }
     const cut = Date.now() - 60 * 86400000;
     store.set(gk, gone.filter((g) => g.at > cut).slice(-150));
@@ -209,7 +216,9 @@
     return { pct: Math.round(((est - ref.v) / ref.v) * 100), at: ref.at, v: ref.v };
   }
   function soldVinted(q) {
-    const g = store.get(`vg:${q.toLowerCase()}`, []);
+    // Les mots exclus s'appliquent aussi aux ventes détectées.
+    const g0 = store.get(`vg:${q.toLowerCase()}`, []);
+    const g = isGame(st.q) ? X.filter(g0.map((x) => ({ ...x, title: x.t })), st.exclusionWords, st.exclusionsEnabled).items : g0;
     if (!g.length) return null;
     const p = g.map((x) => x.p).sort((a, b) => a - b);
     const m = p.length >> 1;
@@ -318,7 +327,7 @@
         ${outTxt ? `<div class="p">Annonces écartées : ${esc(outTxt)}.</div>` : ''}
         <div class="tot" style="margin-top:10px">
           ${tr('Annonces Vinted', vin ? vin.med : null, vin ? `${vin.kept} en vente` : '')}
-          ${sold ? tr('Ventes Vinted détectées', sold.med, `${sold.n} disparues (vendues ou retirées)`) : ''}
+          ${sold ? tr('Ventes Vinted détectées', sold.med, `${sold.n} disparue${sold.n > 1 ? "s" : ""} (vendue${sold.n > 1 ? "s" : ""} ou retirée${sold.n > 1 ? "s" : ""})`) : ''}
           ${tr('Leboncoin (annonces)', ok.lbc ? ok.lbc.med : null)}
           ${tr('eBay vendu', ok.ebay ? ok.ebay.med : null)}
           ${ok.pricecharting ? tr('PriceCharting', ok.pricecharting.med, L.isAcc(st.q) && st.pcref !== 'neuf' ? 'sans boîte' : { cib: 'complet', loose: 'jeu seul', neuf: 'neuf' }[st.pcref]) : ''}

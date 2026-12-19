@@ -28,7 +28,7 @@
     const nonStandard = unique.filter((id) => id !== 'standard');
     const regionHits = REGIONS.filter((entry) => entry.re.test(normalized)).map((entry) => entry.id);
     const platforms = typeof platformOf === 'function' ? [...new Set(platformOf(text) || [])] : [];
-    const ambiguous = nonStandard.length > 1 || (nonStandard.length > 0 && unique.includes('standard')) || regionHits.length > 1 || platforms.length > 1 || (/\\bntsc\\b/.test(normalized) && !/\\bntsc [ju]\\b/.test(normalized));
+    const ambiguous = nonStandard.length > 1 || (nonStandard.length > 0 && unique.includes('standard')) || regionHits.length > 1 || platforms.length > 1 || (/\bntsc\b/.test(normalized) && !/\bntsc [ju]\b/.test(normalized));
     return {
       edition: ambiguous ? null : (nonStandard[0] || 'standard'),
       region: regionHits.length === 1 ? regionHits[0] : null,

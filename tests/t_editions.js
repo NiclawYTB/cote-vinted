@@ -29,6 +29,8 @@ assert.equal(same('Zelda GOTY PS3', 'Zelda Game of the Year Edition PS3').ok, tr
 assert.equal(same('Zelda Limited Edition Switch', 'Zelda Special Edition Switch').why, 'autre édition');
 assert.equal(same('Zelda Bundle Switch', 'Zelda Switch').why, 'édition non confirmée');
 assert.equal(same('Zelda Japan DS', 'Zelda USA DS').why, 'autre région');
+assert.equal(same('Zelda PAL DS', 'Zelda Japan DS').why, 'autre région');
+assert.equal(E.classify('Zelda Standard Edition DS').edition, 'standard');
 assert.equal(same('Zelda PS2', 'Zelda PS3').why, 'autre console');
 assert.equal(same('Zelda DS', 'Zelda 3DS').why, 'autre console');
 assert.equal(same('Mario Kart Switch', 'Mario Kart Wii').why, 'autre console');

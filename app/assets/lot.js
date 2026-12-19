@@ -223,10 +223,11 @@
     const favs = good.map((i) => i.fav).filter(Number.isFinite);
     const extra = { total: all.length, out, fav: favs.length ? r2(favs.reduce((a, v) => a + v, 0) / favs.length) : null };
     if (!good.length) return { n: 0, items: [], ...extra };
-    const st = good.length >= 3 ? S.stats(good.map((i) => i.price)) : null;
-    if (st) return { ...st, items: good.slice(0, 12), weak: false, ...extra };
     const p = good.map((i) => i.price);
-    return { med: r2(med(p)), q1: Math.min(...p), q3: Math.max(...p), n: good.length, items: good, weak: true, ...extra };
+    const st = good.length >= 3 ? S.robustStats(p) : null;
+    if (st) return { ...st, items: good.slice(0, 12), weak: false, ...extra };
+    // Moins de 3 annonces : comportement historique conservé, sans prétendre à une robustesse statistique.
+    return { med: r2(med(p)), q1: Math.min(...p), q3: Math.max(...p), n: good.length, items: good, weak: true, method: 'fallback', ...extra };
   }
   // Complet voulu : une annonce sans état précisé compte comme complète… sauf si les annonces « complet » explicites
   // (3 au moins) sont nettement plus chères (médiane des non précisées < 70 % de la leur). En rétro surtout,

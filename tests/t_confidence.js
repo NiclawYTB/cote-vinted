@@ -17,6 +17,7 @@ const few = fixture([30, 31, 32]);
 const many = fixture(Array.from({ length: 40 }, (_, i) => 29 + (i % 4)));
 assert.equal(few.count, 3);
 assert.equal(few.level, 'faible', '3 annonces ne doivent pas être classées élevées');
+assert.equal(few.insufficient, true, '3 annonces déclenchent un avertissement');
 assert.ok(many.score > few.score, '40 annonces cohérentes doivent être plus fiables que 3');
 assert.equal(many.level, 'élevé');
 

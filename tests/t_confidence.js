@@ -6,7 +6,7 @@ const DAY = 86400000;
 const title = 'Mario Kart Wii complet boite notice';
 const row = (price, extra = {}) => ({ title, price, ...extra });
 function fixture(prices, options = {}) {
-  const rows = prices.map((p, i) => row(p, options.old ? { at: NOW - 300 * DAY } : options.dated ? { at: NOW - 10 * DAY } : {}));
+  const rows = prices.map((p) => ({ title: options.unknown ? 'Mario Kart Wii' : title, price: p, ...(options.old ? { at: NOW - 300 * DAY } : options.dated ? { at: NOW - 10 * DAY } : {}) }));
   const raw = { vinted: rows, lbc: [], ebay: [] };
   if (options.wrong) raw.lbc = Array.from({ length: options.wrong }, () => ({ title: 'Mario Kart Wii U complet', price: 25 }));
   const med = prices.slice().sort((a,b)=>a-b)[Math.floor(prices.length/2)] || 0;
@@ -19,6 +19,9 @@ assert.equal(few.count, 3);
 assert.equal(few.level, 'faible', '3 annonces ne doivent pas être classées élevées');
 assert.equal(few.insufficient, true, '3 annonces déclenchent un avertissement');
 assert.ok(many.score > few.score, '40 annonces cohérentes doivent être plus fiables que 3');
+const unknownState = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30], { unknown: true });
+assert.ok(unknownState.score < fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30]).score, 'états non identifiés pénalisés');
+assert.ok(unknownState.reasons.includes('état souvent non précisé'));
 assert.equal(many.level, 'élevé');
 
 const dispersed = fixture([8, 12, 18, 30, 55, 90, 130, 180]);

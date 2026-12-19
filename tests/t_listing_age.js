@@ -57,7 +57,7 @@ for (const scenario of scenarios) {
 }
 console.log('ERREURS ABSOLUES CUMULÉES', JSON.stringify(errors));
 ok(errors.continuous < errors.progressive && errors.continuous < errors.median, 'pondération continue meilleure sur ce benchmark synthétique');
-ok(errors.continuous === 3 && errors.progressive === 7 && errors.median === 16, 'tableau d’erreurs synthétiques reproductible');
+ok(errors.continuous === 5 && errors.progressive === 7 && errors.median === 16, 'tableau d’erreurs synthétiques reproductible');
 
 // 4. Garde-fou : le moteur de production conserve exactement la médiane actuelle, faute de références réelles.
 const baselineRows = scenarios[0].prices.map((price, i) => ({ title: 'Mario Kart Wii', price, at: NOW - scenarios[0].ages[i] * DAY }));

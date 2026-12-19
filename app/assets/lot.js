@@ -177,9 +177,9 @@
     if (BOX_EMPTY.test(t)) return 'box_empty';
     if (BOX_ONLY.test(t)) return 'box_only';
     if (DAMAGE.test(t)) return 'damaged';
+    if (NO_MANUAL.test(t)) return 'complete_no_manual';
     if (INCOMPLETE.test(t)) return 'incomplete';
     if (NEUF.test(t) || /neuf avec etiquette/.test(st) || /\\bneuf\\b/.test(raw.replace(/\\b(comme|etat|quasi|presque|tres bon etat|tbe) neuf\\b/g, ' '))) return 'sealed';
-    if (NO_MANUAL.test(t)) return 'complete_no_manual';
     if (WITH_MANUAL.test(t)) return 'complete_with_manual';
     if (CARTRIDGE.test(t)) return 'cartridge_only';
     if (DISC.test(t)) return 'disc_only';

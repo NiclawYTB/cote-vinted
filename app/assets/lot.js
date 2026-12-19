@@ -153,40 +153,52 @@
   }
   const gameMatch = (query, title) => matchWhy(query, title).score;
 
-  // État annoncé : 'neuf' (scellé), 'loose' (jeu seul), 'cib' (complet) ou null (non précisé).
-  // « comme neuf / état neuf » = occasion, pas neuf. Statut Vinted « Neuf avec étiquette » = scellé.
-  // État annoncé dans le titre, en français et dans les langues des annonces Vinted européennes
-  // (anglais, italien, espagnol, allemand, néerlandais, portugais, polonais). Texte sans accents (fold).
+  // Classification détaillée indépendante des 3 catégories historiques utilisées par l'estimateur.
+  // « vendu seul » signifie vendu à l'unité : cela ne prouve PAS l'absence de boîte.
   const NEUF = /\b(blister|scelle|scellee|sous film|jamais ouvert|sealed|factory sealed|sigillato|precintado|versiegelt|geseald|selado|zafoliowana)\b/;
-  // « Jeu seul » dit clairement : sans boîte, cartouche / disque seul.
-  const LOOSE = new RegExp('\\b(' + [
-    'seul', 'seule', 'loose', 'sans boite', 'sans boitier', 'sans jaquette', 'sans notice ni boite', 'jeu seul', 'cartouche seule', 'disque seul', 'cd seul', 'dvd seul', 'en vrac',
-    'cart only', 'cartridge only', 'disc only', 'game only', 'no box', 'no case', 'without box', 'without case', 'unboxed', 'loose cart',
-    'solo cartuccia', 'solo gioco', 'solo disco', 'solo cd', 'senza scatola', 'senza custodia', 'sciolto',
-    'solo cartucho', 'solo juego', 'sin caja', 'sin caratula', 'suelto',
-    'nur modul', 'nur spiel', 'nur cartridge', 'nur disc', 'nur cd', 'nur die cd', 'ohne ovp', 'ohne hulle', 'ohne verpackung', 'nur das modul',
-    'alleen cartridge', 'alleen spel', 'alleen disc', 'alleen de cartridge', 'zonder doos', 'zonder hoes',
-    'so cartucho', 'apenas cartucho', 'apenas o jogo', 'sem caixa',
-    'sam kartridz', 'bez pudelka',
-  ].join('|') + ')\\b');
-  // Le support seul nommé (« Minecraft Switch cartouche », « Mario Kart Wii CD ») = jeu seul… sauf si une boîte est citée.
+  const BOX_EMPTY = /\b(boite vide|boitier vide|caja vacia|empty box|empty case|just the box)\b/;
+  const BOX_ONLY = /\b(boite seule|boitier seul|boite uniquement|boitier uniquement|caja sola|box only|case only|box alone|case alone|box without game|case without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sin juego|sans jeu|nur hulle)\b/;
+  const DAMAGE = /\b(casse|cassee|casses|broken|damaged|faulty|defectueux|defectueuse|hs|hors service|ne fonctionne pas|does not work|not working|for parts|pour pieces|a reparer|to repair)\b/;
+  const INCOMPLETE = /\b(incomplet|incomplete|missing parts|pieces manquantes|manque (la )?(boite|notice|cartouche|disque)|sans (la )?(notice|manuel)|no manual|without manual|manual missing)\b/;
+  const LOOSE = /\b(jeu seul|cartouche seule|cartouche seul|disque seul|cd seul|dvd seul|game only|loose game|cart only|cartridge only|disc only|loose cart|sans boite|sans boitier|sans jaquette|sans notice ni boite|en vrac|no box|no case|without box|without case|unboxed|solo cartuccia|solo gioco|solo disco|solo cd|senza scatola|senza custodia|sciolto|solo cartucho|solo juego|sin caja|sin caratula|suelto|nur modul|nur spiel|nur cartridge|nur disc|nur cd|ohne ovp|ohne hulle|ohne verpackung|alleen cartridge|alleen spel|alleen disc|zonder doos|zonder hoes|apenas cartucho|sem caixa|sam kartridz|bez pudelka)\b/;
+  const CARTRIDGE = /\b(cartouche seule|cartouche seul|cartridge only|cart only|loose cart|solo cartuccia|solo cartucho|nur cartridge|nur modul|alleen cartridge|apenas cartucho|sam kartridz)\b/;
+  const DISC = /\b(disque seul|cd seul|dvd seul|disc only|loose disc|solo disco|solo cd|nur disc|nur cd|nur die cd|alleen disc)\b/;
+  const GAME_ONLY = /\b(jeu seul|game only|loose game|solo gioco|solo juego|nur spiel|alleen spel|apenas o jogo)\b/;
   const SUPPORT = /\b(cartouche|cartridge|cartuccia|cartucho|modul|kartridz|cd|disque|disc|disco|dvd|game card|carte de jeu)\b/;
-  const BOX = /\b(boite|boitier|notice|complet|complete|completo|komplett|compleet|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\b/;
-  const CIB = /\b(complet|complete|completo|completa|komplett|compleet|cib|boxed|in box|avec notice|boite et notice|boite notice|en boite|con scatola|con caja|mit ovp|in ovp|met doos|com caixa)\b/;
-  // Mots d'état qui n'en sont pas : nom du jeu (« la Boîte de Pandore », « La Saga Complète », « Édition Complète »),
-  // « vendu seul » (à l'unité, pas forcément sans boîte), « seul défaut ».
-  const NOT_COND = /\b(boite de pandore|saga complete|complete saga|edition complete|complete edition|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule)\b/g;
-  function condOf(title, status) {
-    const t = ' ' + fold(title).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').replace(NOT_COND, ' ') + ' ';
+  const BOX = /\b(boite|boitier|notice|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\b/;
+  const CIB = /\b(complet|complete|completo|completa|komplett|compleet|cib|boxed|in box|avec notice|boite et notice|boite notice|en boite|con scatola|con caja|mit ovp|in ovp|met doos|com caixa|with manual|with booklet|complete in box)\b/;
+  const NO_MANUAL = /\b(complet sans notice|complet sans manuel|boite sans notice|boite sans manuel|complete without notice|complete without manual|complete no manual|without manual|no manual|manual not included|sans notice)\b/;
+  const WITH_MANUAL = /\b(boite et notice|boite notice|avec notice|avec manuel|with manual|with booklet|complete in box|cib)\b/;
+  const NOT_COND = /\b(boite de pandore|saga complete|complete saga|edition complete|complete edition|broken sword|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule)\b/g;
+  function classifyCondition(title, status) {
+    const raw = ' ' + fold(title).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').replace(NOT_COND, ' ') + ' ';
     const st = fold(status || '');
-    if (NEUF.test(t) || /neuf avec etiquette/.test(st)) return 'neuf';
-    if (/\bneuf\b/.test(t.replace(/\b(comme|etat|quasi|presque|tres bon etat|tbe) neuf\b/g, ' '))) return 'neuf';
-    if (LOOSE.test(t)) return 'loose';
-    if (CIB.test(t)) return 'cib';
-    const t2 = t.replace(/\b\d+ ?(cd|disques?|discs?|dvd|disco)\b/g, ' '); // « 3 CD » = jeu sur plusieurs disques, pas un disque seul
-    if (SUPPORT.test(t2)) return BOX.test(t2) ? 'cib' : 'loose';
+    const t = raw + ' ' + st.replace(/[^a-z0-9 ]+/g, ' ') + ' ';
+    if (BOX_EMPTY.test(t)) return 'box_empty';
+    if (BOX_ONLY.test(t)) return 'box_only';
+    if (DAMAGE.test(t)) return 'damaged';
+    if (NO_MANUAL.test(t)) return 'complete_no_manual';
+    if (INCOMPLETE.test(t)) return 'incomplete';
+    if (NEUF.test(t) || /neuf avec etiquette/.test(st) || /\bneuf\b/.test(raw.replace(/\b(comme|etat|quasi|presque|tres bon etat|tbe) neuf\b/g, ' '))) return 'sealed';
+    if (WITH_MANUAL.test(t)) return 'complete_with_manual';
+    if (CARTRIDGE.test(t)) return 'cartridge_only';
+    if (DISC.test(t)) return 'disc_only';
+    if (GAME_ONLY.test(t)) return 'game_only';
+    if (LOOSE.test(t)) return 'game_only';
+    const t2 = t.replace(/\b\d+ ?(cd|disques?|discs?|dvd|disco)\b/g, ' ');
+    if (SUPPORT.test(t2)) return BOX.test(t2) ? 'complete_no_manual' : 'game_only';
+    if (BOX.test(t2) && !CIB.test(t2)) return 'incomplete';
+    return 'unknown';
+  }
+  // Adaptateur historique : l'estimateur continue à recevoir cib / loose / neuf / null.
+  function condOf(title, status) {
+    const c = classifyCondition(title, status);
+    if (c === 'sealed') return 'neuf';
+    if (['game_only', 'cartridge_only', 'disc_only'].includes(c)) return 'loose';
+    if (['complete_with_manual', 'complete_no_manual'].includes(c)) return 'cib';
     return null;
   }
+  const CONDITION_REJECT = { box_empty: 'boîte vide', box_only: 'boîte seule', damaged: 'cassé / HS / pour pièces', incomplete: 'incomplet' };
   // Garder l'annonce pour l'état voulu ? (non précisé = gardé pour « complet », écarté pour « seul » et « neuf »)
   const condOk = (want, c) => (!want ? true : want === 'cib' ? c !== 'loose' && c !== 'neuf' : c === want);
 
@@ -200,8 +212,9 @@
     const out = {}, good = [], acc = isAcc(query), seq = [];
     for (const i of all) {
       const m = matchWhy(query, i.title, i);
+      const detail = classifyCondition(i.title, i.cond);
       const c = condOf(i.title, i.cond);
-      const why = m.why || ((acc ? (want === 'neuf' ? c === 'neuf' : c !== 'neuf') : condOk(want, c)) ? null : 'autre état');
+      const why = CONDITION_REJECT[detail] || m.why || ((acc ? (want === 'neuf' ? c === 'neuf' : c !== 'neuf') : condOk(want, c)) ? null : 'autre état');
       if (why) { out[why] = (out[why] || 0) + 1; if (why === 'autre épisode') seq.push(i.title); }
       else good.push({ ...i, rel: m.score, c });
     }
@@ -446,7 +459,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME };
+  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -29,7 +29,7 @@ test(L.gameMatch('Pokémon Noir DS', 'Pokémon Noire DS') > 0, 'Pokémon Noir / 
 test(L.condOf('Mario Kart 8 Deluxe boîte vide Switch') === null, 'boîte vide : état non déduit du titre');
 test(L.condOf('Mario Kart 8 Deluxe cartouche seule Switch') === 'loose', 'cartouche seule classée jeu seul');
 test(L.condOf('Mario Kart 8 Deluxe complet boîte et notice Switch') === 'cib', 'boîte + notice classées complètes');
-test(L.condOf('Mario Kart 8 Deluxe boîte seule Switch') === 'loose', 'boîte seule : étiquetée « jeu seul » par condOf (sans effet sur le prix, voir ci-dessous)');
+test(L.condOf('Mario Kart 8 Deluxe boîte seule Switch') === null, 'boîte seule : plus étiquetée « jeu seul » (PR #3)');
 const boxOnlyAsComplete = L.strictStats('Mario Kart 8 Deluxe Switch', [item('Mario Kart 8 Deluxe boîte seule Switch', 8)], 'cib');
 test(boxOnlyAsComplete.n === 0 && boxOnlyAsComplete.out['boîte seule'] === 1, 'boîte seule écartée du calcul (motif « boîte seule »)');
 const boxOnlyAsLoose = L.strictStats('Mario Kart 8 Deluxe Switch', [item('Mario Kart 8 Deluxe boîte seule Switch', 8)], 'loose');

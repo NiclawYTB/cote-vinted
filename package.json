@@ -2,7 +2,7 @@
   "name": "cote",
   "private": true,
   "scripts": {
-    "test": "node tests/t_estim.js && node tests/t_ai.js && node tests/t_tout.js && node tests/t_jeux.js"
+    "test": "node tests/run.js"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

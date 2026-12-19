@@ -263,6 +263,9 @@
     if (!Object.keys(st.res).length) return;
     const ok = Object.fromEntries(SOURCES.map((s) => [s.id, st.res[s.id] && st.res[s.id].stats]));
     const e = estNow(ok);
+    const rawConfidence = Object.fromEntries(SOURCES.filter((s) => st.res[s.id] && ['ok', 'few'].includes(st.res[s.id].status) && Array.isArray(st.res[s.id].items)).map((s) => [s.id, st.res[s.id].items]));
+    // Module optionnel jusqu'à la fusion de la PR #8 : aucun appel réseau supplémentaire.
+    const confidence = isGame(st.q) && VH.confidence ? VH.confidence.calculate(st.q, rawConfidence, ok, st.pcref, e.est) : null;
     const est = e.est;
     const sold = soldVinted(searchQ());
     const tdy = trend(searchQ(), est);
@@ -274,10 +277,12 @@
     const typo = isGame(st.q) ? Q.fix(searchQ()).fixed : [];
     const typoTxt = typo.length ? `<div class="hint">Recherché sur les sites : « ${esc(Q.forSource('vinted', searchQ()))} » (orthographe corrigée).</div>` : '';
     const confCls = { 'élevée': 'affaire', moyenne: 'ok', faible: 'cher' }[e.conf];
+    const confidenceCls = confidence ? ({ élevé: 'affaire', moyen: 'ok', faible: 'cher' }[confidence.level]) : '';
+    const confidenceHtml = confidence ? `<div class="p"><span class="vd ${confidenceCls}">Fiabilité ${confidence.score}/100 · ${confidence.level}</span></div><div class="p">${confidence.insufficient ? 'Attention : données insuffisantes pour confirmer cette cote.' : 'Score calculé à partir des annonces déjà chargées.'} ${esc(confidence.reasons.join(', '))}</div>` : '';
     const historyReady = SOURCES.every((src) => !st.res[src.id] || st.res[src.id].status !== 'loading');
-    const historyCount = GH.listingCount(ok);
+    const historyCount = confidence ? confidence.count : GH.listingCount(ok);
     if (isGame(st.q) && !st.busy && historyReady && est != null && historyCount > 0)
-      GH.record(localStorage, st.q, st.pcref, { price: est, count: historyCount, confidence: e.conf });
+      GH.record(localStorage, st.q, st.pcref, { price: est, count: historyCount, confidenceScore: confidence ? confidence.score : null, confidence: confidence ? confidence.level : e.conf });
     const vin = ok.vinted;
     const quick = est != null ? Math.floor(est * 0.85 * 2) / 2 : null;
     const patient = est != null ? Math.max(est, Math.min(vin ? vin.med : est * 1.1, est * 1.2)) : null;
@@ -289,7 +294,7 @@
     $('m').innerHTML = (est != null ? `<div class="cote"><div class="l">Prix conseillé sur Vinted</div><div class="v">${eur(est)}</div>
         <div class="p">D'après les ${esc(e.basis)}${e.flags.length ? '. ' + esc(e.flags.join(', ')).replace(/^./, (c) => c.toUpperCase()) : ''}.</div>
         ${isGame(st.q) ? (L.isAcc(st.q) ? `<div class="p">Accessoire : prix ${st.pcref === 'neuf' ? '<b>neuf scellé</b>' : '<b>sans boîte</b>, packs et lots écartés'}</div>` : `<div class="p">État : <b>${{ cib: 'complet (boîte + notice)', loose: 'jeu seul (cartouche ou CD sans boîte)', neuf: 'neuf scellé' }[st.pcref]}</b> (à changer à côté du prix d'achat)</div>`) : ''}
-        ${e.conf ? `<span class="vd ${confCls}">Confiance ${e.conf}</span><div class="p">${esc(e.confWhy.join(', '))}</div>` : ''}
+        ${confidenceHtml || (e.conf ? `<span class="vd ${confCls}">Confiance ${e.conf}</span><div class="p">${esc(e.confWhy.join(', '))}</div>` : '')}
         ${tdy ? `<div class="p">${tdy.pct > 0 ? 'En hausse de ' + tdy.pct : tdy.pct < 0 ? 'En baisse de ' + -tdy.pct : 'Stable, 0'} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR')} (${eur(tdy.v)})</div>` : ''}
         ${vin && vin.fav != null ? `<div class="p">${String(vin.fav).replace('.', ',')} favoris en moyenne par annonce Vinted</div>` : ''}
         ${outTxt ? `<div class="p">Annonces écartées : ${esc(outTxt)}.</div>` : ''}

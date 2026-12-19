@@ -1,7 +1,8 @@
 // app — appli « Cote » (Android). Même moteur que l'extension (stats.js, parse.js).
 // Mots-clés : call (pont Java), fetchSrc, run, render, cache, hist, unblock.
 (() => {
-  const S = VH.stats, P = VH.parse, Q = VH.query;
+  const S = VH.stats, P = VH.parse, Q = VH.query, GH = VH.gameHistory;
+  let historyDays = 30;
   // Texte envoyé à chaque site (query.js) : faute de frappe corrigée, mots d'état retirés, en anglais pour PriceCharting.
   const sq = (id, q) => encodeURIComponent(Q.forSource(id, q));
   const SOURCES = [
@@ -273,6 +274,10 @@
     const typo = isGame(st.q) ? Q.fix(searchQ()).fixed : [];
     const typoTxt = typo.length ? `<div class="hint">Recherché sur les sites : « ${esc(Q.forSource('vinted', searchQ()))} » (orthographe corrigée).</div>` : '';
     const confCls = { 'élevée': 'affaire', moyenne: 'ok', faible: 'cher' }[e.conf];
+    const historyReady = SOURCES.every((src) => !st.res[src.id] || st.res[src.id].status !== 'loading');
+    const historyCount = Object.values(ok).reduce((n, s) => n + (s ? Number(s.kept ?? s.n ?? 0) : 0), 0);
+    if (isGame(st.q) && !st.busy && historyReady && est != null && historyCount > 0)
+      GH.record(localStorage, st.q, st.pcref, { price: est, count: historyCount, confidence: e.conf });
     const vin = ok.vinted;
     const quick = est != null ? Math.floor(est * 0.85 * 2) / 2 : null;
     const patient = est != null ? Math.max(est, Math.min(vin ? vin.med : est * 1.1, est * 1.2)) : null;
@@ -304,7 +309,7 @@
         <div class="row" style="margin-top:10px"><button class="btn g wide" data-addstock="1">Ajouter au stock</button></div>
       </div>`
       : `<div class="hint">${st.busy ? 'Recherche en cours sur Vinted, Leboncoin, eBay, PriceCharting et Micromania…' : e.flags.includes('aucune annonce fiable') ? 'Aucune annonce fiable : pas de prix donné. Vérifie le nom et la console, ou raccourcis la recherche.' : 'Pas assez de données.'}</div>`)
-      + typoTxt + SOURCES.map(srcRow).join('')
+      + typoTxt + (isGame(st.q) ? GH.render(localStorage, st.q, st.pcref, historyDays) : '') + SOURCES.map(srcRow).join('')
       + '<div class="hint">« vendus » et « cote jeux » sont des prix réellement payés, « en vente » des prix demandés, « magasin » sert de comparaison. Les ventes Vinted détectées apparaissent quand tu refais la même recherche plus tard. Touche une source pour voir ses annonces.</div>';
   }
 
@@ -344,6 +349,8 @@
     render();
   });
   document.addEventListener('click', (e) => {
+    const period = e.target.closest('[data-gh-days]');
+    if (period) { historyDays = Number(period.dataset.ghDays) || 30; render(); return; }
     if (e.target.closest('[data-addstock]') && VH.stock) {
       const ok = Object.fromEntries(SOURCES.map((s) => [s.id, st.res[s.id] && st.res[s.id].stats]));
       const est = estNow(ok).est;

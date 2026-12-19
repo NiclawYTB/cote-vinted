@@ -314,6 +314,16 @@
   .ehome .l small{font-weight:400}
   .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+  .gh{border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule);padding:12px 0 4px;margin:4px 0}
+  .gh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.gh-periods{display:flex;gap:5px}
+  .gh-period{padding:4px 9px}.gh-period.on{background:var(--paper2);border-color:var(--ink);color:var(--ink)}
+  .gh-note{font-size:13px;color:var(--mu);margin:5px 0 8px}
+  .gh-metric{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,44%);gap:8px;align-items:center;padding:9px 0;border-top:1px dotted var(--rule)}
+  .gh-metric>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.gh-metric b{font-size:14px}
+  .gh-metric span{font:800 22px/1.1 BarlowC,Barlow,sans-serif}.gh-metric small{font-size:12px;color:var(--mu);line-height:1.3}
+  .gh-chart{width:100%;height:auto;overflow:visible}.gh-axis{stroke:var(--rule);stroke-width:1}
+  .gh-line{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .gh-chart circle{fill:var(--tag);stroke:var(--ink);stroke-width:1.3}.gh-empty{font-size:12px;color:var(--mu);text-align:right}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -424,6 +434,7 @@
   <button data-mode="cat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Catalogue</button><button data-mode="srch"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg>Recherche</button><button data-mode="one"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.6 7.6a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0l-7.6-7.6a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.6"/></svg>Prix</button><button data-mode="lot"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="15" width="16" height="4.5" rx="1"/><rect x="5" y="9.8" width="14" height="4.5" rx="1"/><rect x="6" y="4.5" width="12" height="4.5" rx="1"/></svg>Lot</button><button data-mode="stock"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l8.5-4.5 8.5 4.5v8L12 21l-8.5-4.5z"/><path d="M3.5 8.5L12 13l8.5-4.5"/><path d="M12 13v8"/><path d="M7.8 6.2l8.5 4.6"/></svg>Stock</button>
 </nav>
 <script src="stats.js"></script>
+<script src="gamehistory.js"></script>
 <script src="parse.js"></script>
 <script src="query.js"></script>
 <script src="lot.js"></script>

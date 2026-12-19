@@ -19,7 +19,13 @@ for zi in src.infolist():
     if zi.filename.startswith("assets/"):
         continue
     entries.append((zi.filename, src.read(zi.filename), zi.compress_type))
-new_assets = sorted(f for f in os.listdir(assets_dir) if not f.startswith("."))
+# Tous les fichiers, sous-dossiers compris (fonts/…), chemins avec « / ».
+new_assets = sorted(
+    os.path.relpath(os.path.join(d, f), assets_dir).replace(os.sep, "/")
+    for d, dirs, files in os.walk(assets_dir)
+    for f in files
+    if not f.startswith(".") and not any(part.startswith(".") for part in os.path.relpath(d, assets_dir).split(os.sep) if part != ".")
+)
 pos = next(i for i, e in enumerate(entries) if e[0] == "AndroidManifest.xml")
 for f in reversed(new_assets):
     entries.insert(pos, ("assets/" + f, open(os.path.join(assets_dir, f), "rb").read(), zipfile.ZIP_DEFLATED))

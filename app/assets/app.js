@@ -1,7 +1,8 @@
 // app — appli « Cote » (Android). Même moteur que l'extension (stats.js, parse.js).
 // Mots-clés : call (pont Java), fetchSrc, run, render, cache, hist, unblock.
 (() => {
-  const S = VH.stats, P = VH.parse, Q = VH.query;
+  const S = VH.stats, P = VH.parse, Q = VH.query, X = VH.exclusions;
+  if (!X) throw new Error('Module exclusions.js manquant');
   // Texte envoyé à chaque site (query.js) : faute de frappe corrigée, mots d'état retirés, en anglais pour PriceCharting.
   const sq = (id, q) => encodeURIComponent(Q.forSource(id, q));
   const SOURCES = [
@@ -137,7 +138,7 @@
   }
 
   // ------------------------------------------------------------ état + calcul
-  const st = { q: '', price: null, pcref: store.get('pcref', 'cib'), res: {}, out: {}, open: null, busy: false };
+  const st = { q: '', price: null, pcref: store.get('pcref', 'cib'), res: {}, out: {}, excluded: {}, exclusionWords: String(store.get('excl', '')), exclusionsEnabled: store.get('exclOn', true) !== false, open: null, busy: false };
   $('pcref').value = st.pcref;
 
   // Jeu vidéo = la recherche contient une console → correspondance stricte (bon jeu, bonne console, bon épisode).
@@ -148,19 +149,22 @@
   function srcStats(src, q, r) {
     if (!r || (r.status !== 'ok' && r.status !== 'few')) return null;
     const raw = st.q;
-    if (src.id === 'micromania') { const m = L.mmStats(raw, r.items); return m.n ? { ...m, kept: m.n } : null; }
+    const filtered = isGame(raw) ? X.filter(r.items, st.exclusionWords, st.exclusionsEnabled) : { items: r.items, removed: 0 };
+    const items = filtered.items;
+    st.excluded[src.id] = filtered.removed;
+    if (src.id === 'micromania') { const m = L.mmStats(raw, items); return m.n ? { ...m, kept: m.n } : null; }
     if (src.id === 'pricecharting') {
       if (isGame(raw)) {
-        const p = L.pcPick(raw, r.items, st.pcref);
+        const p = L.pcPick(raw, items, st.pcref);
         if (!p) return null;
         const v = [p.pc.loose, p.pc.cib, p.pc.neuf].filter(Number.isFinite);
-        return { med: p.med, q1: Math.min(...v), q3: Math.max(...v), n: 1, kept: 1, total: r.items.length, pc: p.pc, items: [{ title: p.title, price: p.med, url: p.url }] };
+        return { med: p.med, q1: Math.min(...v), q3: Math.max(...v), n: 1, kept: 1, total: items.length, pc: p.pc, items: [{ title: p.title, price: p.med, url: p.url }] };
       }
-      const s = S.pcStats(q, r.items);
+      const s = S.pcStats(q, items);
       if (s && Number.isFinite(s.pc[st.pcref])) s.med = s.pc[st.pcref];
       return s;
     }
-    if (isGame(raw)) { const x = L.strictStats(raw, r.items, st.pcref); st.out[src.id] = x.out; return x.n ? { ...x, kept: x.n } : null; }
+    if (isGame(raw)) { const x = L.strictStats(raw, items); st.out[src.id] = x.out; return x.n ? { ...x, kept: x.n } : null; }
     return S.sourceStats(q, r.items);
   }
 
@@ -256,6 +260,15 @@
     const sC = L.statsFor(st.q, raw, 'cib');
     return L.fixLoose(st.q, e, ok, L.estimate(st.q, sC), sC);
   }
+  function exclusionPanel() {
+    const count = Object.values(st.excluded).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    return '<section class="exclusions" aria-label="Mots exclus"><div class="exhead"><b>Mots exclus</b><label class="exswitch"><input id="exclEnabled" type="checkbox" ' + (st.exclusionsEnabled ? 'checked' : '') + '> Activer</label></div><input id="exclWords" type="text" value="' + esc(st.exclusionWords) + '" placeholder="boîte vide, cassé, incomplet…" aria-label="Mots à exclure, séparés par des virgules"><div class="hint">Sépare les mots par des virgules. Les accents sont ignorés et les débuts de mots reconnus (ex. « cassé » et « cassée »). Le changement recalcule sans nouvelle recherche.</div><div class="hint" role="status">' + count + ' annonce' + (count > 1 ? 's' : '') + ' écartée' + (count > 1 ? 's' : '') + ' par les mots exclus.</div></section>';
+  }
+  function recalculateExclusions() {
+    st.out = {};
+    for (const src of SOURCES) { const r = st.res[src.id]; if (!r || !r.items || !['ok', 'few'].includes(r.status)) continue; r.stats = srcStats(src, searchQ(), r); r.status = r.stats ? 'ok' : 'few'; }
+    render();
+  }
   function render() {
     $('go').disabled = st.busy;
     $('go').innerHTML = st.busy ? '<span class="spin">↻</span>' : 'Coter';
@@ -304,7 +317,7 @@
         <div class="row" style="margin-top:10px"><button class="btn g wide" data-addstock="1">Ajouter au stock</button></div>
       </div>`
       : `<div class="hint">${st.busy ? 'Recherche en cours sur Vinted, Leboncoin, eBay, PriceCharting et Micromania…' : e.flags.includes('aucune annonce fiable') ? 'Aucune annonce fiable : pas de prix donné. Vérifie le nom et la console, ou raccourcis la recherche.' : 'Pas assez de données.'}</div>`)
-      + typoTxt + SOURCES.map(srcRow).join('')
+      + typoTxt + (isGame(st.q) ? exclusionPanel() : '') + SOURCES.map(srcRow).join('')
       + '<div class="hint">« vendus » et « cote jeux » sont des prix réellement payés, « en vente » des prix demandés, « magasin » sert de comparaison. Les ventes Vinted détectées apparaissent quand tu refais la même recherche plus tard. Touche une source pour voir ses annonces.</div>';
   }
 
@@ -334,6 +347,10 @@
   // ------------------------------------------------------------ événements
   $('f').addEventListener('submit', (e) => { e.preventDefault(); st.q = $('q').value; document.activeElement.blur(); run(false); });
   $('price').addEventListener('input', (e) => { st.price = S.money(e.target.value); render(); });
+  $('m').addEventListener('change', (e) => {
+    if (e.target.id === 'exclWords') { st.exclusionWords = e.target.value; store.set('excl', st.exclusionWords); recalculateExclusions(); }
+    else if (e.target.id === 'exclEnabled') { st.exclusionsEnabled = e.target.checked; store.set('exclOn', st.exclusionsEnabled); recalculateExclusions(); }
+  });
   $('pcref').addEventListener('change', (e) => {
     st.pcref = e.target.value;
     store.set('pcref', st.pcref);

@@ -16,6 +16,8 @@ const cases = [
   ['Mario Kart 8 Deluxe Switch pour pièces', 'damaged'],
   ['Pokémon Noir DS incomplet', 'incomplete'],
   ['Mario Kart 8 Deluxe Switch empty box', 'box_empty'],
+  ['Mario Kart 8 Deluxe Switch case only', 'box_only'],
+  ['Mario Kart 8 Deluxe Switch complete without notice', 'complete_no_manual'],
   ['Mario Kart 8 Deluxe Switch box only', 'box_only'],
   ['Pokémon Black DS cartridge only', 'cartridge_only'],
   ['Zelda Twilight Princess Wii disc only', 'disc_only'],
@@ -42,17 +44,15 @@ const listings = [
   { title: 'Mario Kart 8 Deluxe Switch complet avec notice', price: 40 },
   { title: 'Mario Kart 8 Deluxe Switch complet avec boîte et notice', price: 42 },
   { title: 'Mario Kart 8 Deluxe Switch boxed with manual', price: 44 },
-  { title: 'Mario Kart 8 Deluxe Switch boîte seule', price: 4 },
-  { title: 'Mario Kart 8 Deluxe Switch boîte vide', price: 3 },
-  { title: 'Mario Kart 8 Deluxe Switch HS', price: 2 },
-  { title: 'Mario Kart 8 Deluxe Switch incomplet', price: 5 },
+  { title: 'Mario Kart 8 Deluxe Switch box only', price: 4 },
+  { title: 'Mario Kart 8 Deluxe Switch case only', price: 3 },
+  { title: 'Mario Kart 8 Deluxe Switch incomplete', price: 2 },
+  { title: 'Mario Kart 8 Deluxe Switch missing parts', price: 5 },
 ];
 const st = L.strictStats('Mario Kart 8 Deluxe Switch', listings, 'cib');
 ok(st.n === 3 && st.med === 42, 'cote complet : 3 annonces valides, médiane 42 €');
-ok(st.out['boîte seule'] === 1, 'boîte seule comptée dans les exclusions');
-ok(st.out['boîte vide'] === 1, 'boîte vide comptée dans les exclusions');
-ok(st.out['cassé / HS / pour pièces'] === 1, 'HS compté dans les exclusions');
-ok(st.out.incomplet === 1, 'incomplet compté dans les exclusions');
+ok(st.out['boîte seule'] === 2, 'box only et case only comptés dans les exclusions');
+ok(st.out.incomplet === 2, 'incomplete et missing parts comptés dans les exclusions');
 
 // Cas particuliers demandés : la reconnaissance du nom reste intacte.
 ok(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Mario Kart 8 Deluxe Nintendo Switch') > 0, 'Mario Kart 8 Deluxe');

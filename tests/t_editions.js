@@ -21,6 +21,8 @@ assert.equal(same('The Collection DS', 'The Collection DS').ok, true);
 assert.equal(same('The Legend of Zelda Collector Edition DS', 'Zelda DS').why, 'édition non confirmée');
 assert.equal(same('Zelda DS', 'Zelda Collector Edition DS').why, 'autre édition');
 assert.equal(same('Zelda Platinum PS2', 'Zelda PS2').why, 'édition non confirmée');
+assert.equal(E.classify('Pokémon Platinum DS').edition, 'standard');
+assert.equal(same('Pokémon Platinum DS', 'Pokémon Platinum Nintendo DS').ok, true);
 assert.equal(same('Zelda Nintendo Selects Wii', 'Zelda Wii').why, 'édition non confirmée');
 assert.equal(same('Zelda Essentials PS3', 'Zelda Essentials PS3').ok, true);
 assert.equal(same('Zelda GOTY PS3', 'Zelda Game of the Year Edition PS3').ok, true);

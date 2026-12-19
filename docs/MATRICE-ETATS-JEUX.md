@@ -32,12 +32,12 @@ Jeu témoin : Mario Kart 8 Deluxe Switch. Le scénario de régression utilise de
 | Groupe | Prix utilisés | Nombre |
 |---|---:|---:|
 | Jeux complets valides | 40 €, 42 €, 44 € | 3 |
-| Boîte seule / boîte vide | 4 €, 3 € | 2 |
+| Boîte seule (box / case only) | 4 €, 3 € | 2 |
 | Incomplet / pièces manquantes | 2 €, 5 € | 2 |
 
-- Avant filtrage dédié des états : médiane des 7 annonces mélangées = **4 €**.
+- Avant filtrage dédié des états : médiane des 7 annonces mélangées = **5 €**.
 - Après filtrage : médiane des 3 jeux complets = **42 €**.
-- Écart absolu sur cette cote témoin : **38 €** ; erreur relative de la médiane mélangée face à la référence propre : **90,5 %**.
+- Écart absolu sur cette cote témoin : **37 €** ; erreur relative de la médiane mélangée face à la référence propre : **88,1 %**.
 - Après filtrage : erreur sur ce jeu témoin = **0 %**.
 
 Ce jeu de données est volontairement synthétique et sert à vérifier l'effet du filtre, pas à prétendre mesurer l'erreur moyenne sur le marché Vinted réel.

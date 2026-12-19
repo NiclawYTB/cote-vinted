@@ -7,22 +7,23 @@
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
   function identity(item, source) {
-    if (item.id != null && String(item.id).trim()) return 'id:' + String(item.id).trim();
     if (item.url) {
       try { const u = new URL(item.url); u.search = ''; u.hash = ''; return 'url:' + u.hostname.toLowerCase() + u.pathname.replace(/\\/$/, '').toLowerCase(); }
       catch (_) { return 'url:' + String(item.url).trim().toLowerCase(); }
     }
+    if (item.id != null && String(item.id).trim()) return source + ':id:' + String(item.id).trim();
     const title = String(item.title || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return title && Number.isFinite(item.price) ? 'fallback:' + title + '|' + item.price : source + ':' + title;
   }
 
   function rawRows(raw) {
-    const seen = new Set(), rows = [];
+    const seen = new Map(), rows = [];
     for (const source of MARKET) for (const item of (Array.isArray(raw && raw[source]) ? raw[source] : [])) {
       if (!item || typeof item.title !== 'string' || !item.title.trim() || !Number.isFinite(item.price) || item.price <= 0) continue;
-      const key = identity(item, source);
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const key = identity(item, source), previousSource = seen.get(key);
+      // Les clés de secours titre+prix ne dédupliquent qu'entre plateformes, pas deux annonces distinctes d'une même source.
+      if (previousSource && (key.startsWith('url:') || previousSource !== source)) continue;
+      seen.set(key, source);
       rows.push({ ...item, source });
     }
     return rows;

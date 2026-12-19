@@ -14,21 +14,32 @@ Le test `tests/t_statistics.js` compare moyenne, médiane, moyenne pondérée et
 - faible volume (0, 1 et 2 annonces) ;
 - cible « prix typique » (médiane) et cible « moyenne arithmétique ».
 
-La MAE est calculée séparément selon l'objectif de référence. Cela évite de comparer les estimateurs à une vérité unique qui favoriserait artificiellement un seul type de méthode. Le script affiche les résultats détaillés et les MAE par objectif ; aucune valeur n'est présentée comme une performance réelle.
+La MAE est calculée séparément selon l'objectif de référence. Sur les fixtures actuelles, les résultats arrondis sont :
+
+| Objectif de la référence | Moyenne | Médiane | Pondérée | Adaptative |
+|---|---:|---:|---:|---:|
+| Moyenne arithmétique (24 cas) | 0,000 € | 0,158 € | 0,110 € | 0,170 € |
+| Prix typique / médiane (7 cas) | 72,400 € | 0,000 € | 0,389 € | 0,013 € |
+
+Ces chiffres décrivent uniquement les fixtures choisies. Ils ne constituent ni un benchmark de marché ni une preuve de gain réel. Ils montrent surtout que le meilleur estimateur dépend de la définition de la référence : la moyenne est optimale par construction pour une cible définie comme moyenne arithmétique ; la médiane l'est pour une cible définie comme prix typique. La méthode adaptative actuelle est une heuristique de dispersion, pas un modèle qui connaît l'objectif métier.
+
+Le script affiche également les résultats détaillés par fixture et les MAE par objectif ; aucune valeur n'est présentée comme une performance réelle.
 
 ## Interprétation
 
-La moyenne est pertinente lorsque la question posée porte réellement sur la moyenne arithmétique (par exemple une valeur attendue sur un ensemble complet de transactions). La médiane vise plutôt le prix central / typique et résiste mieux à quelques valeurs extrêmes. Une distribution asymétrique ne suffit pas, à elle seule, à déterminer quel objectif métier est le bon : il faut définir la référence attendue.
+La moyenne est pertinente lorsque la question porte réellement sur la moyenne arithmétique (par exemple une valeur attendue sur un ensemble complet de transactions). La médiane vise plutôt le prix central / typique et résiste mieux à quelques valeurs extrêmes. Une distribution asymétrique ne suffit pas, à elle seule, à déterminer quel objectif métier est le bon : il faut définir la référence attendue.
 
 La sélection actuelle reste une règle déterministe fondée sur la dispersion. Ce benchmark vérifie les comportements et rend visibles les cas où les estimateurs divergent ; il ne valide pas une supériorité générale de la méthode adaptative.
 
 ## Valeurs extrêmes et comparabilité
 
-`robustStats()` signale les valeurs au-delà des bornes de Tukey mais conserve toutes les observations dans `n` et dans les estimateurs. Une annonce ne peut être écartée qu'en amont par les règles de comparabilité (jeu, plateforme, état, lot / accessoire), pas simplement parce que son prix est atypique.
+`robustStats()` signale les valeurs au-delà des bornes de Tukey et complète cette détection par le MAD (écart absolu médian), qui permet de signaler certains groupes d'extrêmes susceptibles d'élargir l'IQR. Le signalement ne retire aucune observation : toutes les annonces comparables restent dans `n` et dans les estimateurs.
+
+Une annonce ne peut être écartée qu'en amont par les règles de comparabilité (jeu, plateforme, état, lot / accessoire), pas simplement parce que son prix est atypique.
 
 ## Compatibilité
 
-Le contrat historique de `stats()` reste `{ med, q1, q3, n }`. `robustStats()` conserve ces quatre champs et ajoute des métadonnées optionnelles. Le test vérifie également les clés utilisées par `strictStats()` dans le calcul des cotes.
+Le contrat historique de `stats()` reste `{ med, q1, q3, n }`. `robustStats()` conserve ces quatre champs et ajoute des métadonnées optionnelles. Les tests vérifient que les champs historiques sont toujours présents et numériques dans le résultat robuste.
 
 ## Exécution
 

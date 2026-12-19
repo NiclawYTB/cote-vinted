@@ -16,9 +16,9 @@ tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(110), it
 ok(tracker.list(storage, 'Mario Kart Wii', start).length === 0, 'première observation : aucun disparu');
 let gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(120), item(100)] }, keep, start + 30 * 60000);
 ok(gone.length === 2 && gone.every((x) => x.status === 'unknown'), 'première absence : statut inconnu, jamais vendu confirmé');
-gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(130), item(95)] }, keep, start + 60 * 60000);
+gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(130), item(120), item(100), item(95)] }, keep, start + 60 * 60000);
 ok(gone.length === 2 && gone.every((x) => x.status === 'probably_removed'), 'deux absences consécutives : probablement retirée');
-gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(110), item(130), item(95)] }, keep, start + 90 * 60000);
+gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(110), item(120), item(100), item(130), item(95)] }, keep, start + 90 * 60000);
 ok(gone.length === 0, 'annonce revenue : signal effacé');
 gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'error', items: [] }, keep, start + 120 * 60000);
 ok(gone.length === 0, 'erreur réseau : aucune disparition déduite');

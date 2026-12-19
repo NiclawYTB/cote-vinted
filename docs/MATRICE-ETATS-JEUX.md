@@ -16,6 +16,10 @@ La classification détaillée est exposée par `VH.lot.classifyCondition(titre, 
 | `incomplete` | incomplet / incomplete, missing parts | aucune | exclu |
 | `unknown` | état non précisé, vendu seul / sold separately | `null` | comportement historique conservé |
 
+## Correction des regex (PR #3)
+
+Les expressions ajoutées dans `classifyCondition()` utilisaient deux antislashs dans les littéraux regex (`/\\b/`, `/\\s+/`). Elles sont corrigées en `\b` et `\s+` : les frontières de mots et les espaces sont maintenant interprétés par le moteur regex JavaScript. Le motif générique `complet` a aussi été retiré de la détection de boîte pour qu'un titre simplement qualifié de « complet » ne soit pas automatiquement promu en complet sans notice. Les titres connus « The Complete Saga », « Broken Sword » et « La Boîte de Pandore » sont couverts par des tests de faux positifs.
+
 ## Règles importantes
 
 - « boîte vide » et « boîte seule » sont détectées avant les états plus généraux et ne deviennent jamais un jeu complet.

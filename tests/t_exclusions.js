@@ -18,6 +18,6 @@ const disabled = X.filter(mario, 'boîte vide, cassé, incomplet, import, sans n
 ok(disabled.removed === 0 && disabled.items.length === mario.length, 'désactivation : résultat strictement identique aux annonces initiales');
 ok(X.matches('Jeu cassée', ['casse']), 'préfixe reconnu malgré la terminaison féminine');
 ok(!X.matches('Mario Kart 8 Deluxe avec boîte', ['boîte vide']), 'expression complète : pas de faux positif « boîte »');
-ok(!X.matches('Importante collection Mario Kart', ['import']), 'pas de correspondance au milieu d’un mot');
+ok(!X.matches('Réimporté Mario Kart', ['import']), 'pas de correspondance si le mot est seulement contenu');
 console.log(fails ? fails + ' échec(s)' : 'tout est bon');
 process.exit(fails ? 1 : 0);

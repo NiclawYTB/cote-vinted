@@ -123,7 +123,7 @@
       outlierRatio: round(outliers), platformRate: platformRate == null ? null : round(platformRate),
       conditionRate: round(conditionRate), ageCoverage: round(ageCoverage),
       medianAgeDays: medianAge == null ? null : round(medianAge),
-      sources, reasons, insufficient: count < 3 || !Number.isFinite(estimate), parts,
+      sources, reasons, insufficient: count < 5 || !Number.isFinite(estimate), parts,
     };
   }
 

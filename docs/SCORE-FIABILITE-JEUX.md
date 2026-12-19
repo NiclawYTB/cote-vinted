@@ -1,42 +1,21 @@
 # Score de fiabilité de la cote jeux
 
-Le score est un indicateur de qualité des éléments disponibles, pas une probabilité statistique de vendre au prix affiché. Il ne modifie ni la médiane ni le moteur d'estimation.
+Le score mesure la qualité des annonces disponibles. Il ne représente pas une probabilité de vente et ne modifie pas le prix calculé.
+
+## Définitions des volumes
+
+- Annonces brutes (rawCount) : annonces de marché avec titre et prix valides, après déduplication inter-sources.
+- Annonces comparables (comparableCount) : sous-ensemble brut correspondant au jeu et à l'état demandé.
+- Ratio comparable : comparableCount / rawCount. Les statistiques agrégées par source et leur champ n ne sont jamais utilisés dans les volumes.
+
+Les doublons sont reconnus par identifiant, URL normalisée, puis titre normalisé + prix en dernier recours. PriceCharting reste une référence d'accord entre sources, jamais une annonce de marché.
 
 ## Facteurs
 
-| Facteur | Poids | Mesure |
-|---|---:|---|
-| Volume | 25 | Nombre d'annonces comparables Vinted, Leboncoin et eBay |
-| Dispersion | 15 | Écart interquartile relatif à la médiane |
-| Valeurs aberrantes | 15 | Part des prix hors bornes IQR et garde-fous du moteur |
-| Plateformes | 10 | Cohérence des consoles reconnues dans les titres |
-| État | 10 | Part des annonces dont l'état est explicitement reconnu |
-| Ancienneté | 10 | Couverture des dates et âge médian, si les dates existent |
-| Comparabilité | 10 | Part des annonces brutes retenues comme réellement comparables |
-| Accord des sources | 5 | Écart entre médianes des sources, PriceCharting compris comme référence et non comme annonce |
+Volume (25), dispersion (15), valeurs aberrantes (15), plateforme reconnue et cohérente (10), état explicite (10), ancienneté (10), part comparable (10), accord des sources (5). Une plateforme non reconnue est un signal négatif, pas une preuve de cohérence. Un état inconnu peut rester comparable pour l'état complet si le moteur l'autorise, mais il n'est pas compté comme état confirmé.
 
-Les dates absentes ne sont jamais inventées : elles diminuent la note et sont signalées. PriceCharting ne gonfle pas le nombre d'annonces, car il s'agit d'une fiche de référence et non d'une série d'annonces comparables.
+## Garde-fous et tests
 
-## Niveaux et garde-fous
+Score borné entre 0 et 100. Plafonds : moins de 3 annonces comparables = 24 ; 3–4 = 44 ; 5–7 = 59 ; 8–11 = 69. Moins de 5 annonces comparables déclenche l'avertissement de données insuffisantes.
 
-- Faible : 0–44.
-- Moyen : 45–69.
-- Élevé : 70–100.
-- Moins de 5 annonces comparables : avertissement « données insuffisantes ».
-- Moins de 3 annonces : score plafonné à 24 ; 3–4 annonces : 44 ; 5–7 : 59 ; 8–11 : 69.
-
-Le score est recalculé en mémoire à partir des réponses déjà chargées. Aucune nouvelle requête Vinted, aucune nouvelle clé localStorage.
-
-## Exemples synthétiques avant / après
-
-Ces exemples illustrent le signal de confiance, pas une modification du prix calculé.
-
-| Scénario | Cote moteur (inchangée) | Données | Affichage avant | Affichage après |
-|---|---:|---:|---|---|
-| Petit échantillon | 31 € | 3 annonces proches | Confiance moyenne possible | Faible, score plafonné |
-| Échantillon solide | 30 € | 40 annonces cohérentes | Confiance élevée | Élevé, volume confirmé |
-| Prix dispersés | 30 € | 8 prix très éloignés | Peu explicite | Pénalité « prix dispersés » |
-| Valeur aberrante | 30 € | 9 prix proches + 1 extrême | Retrait statistique | Pénalité si l'extrême est détecté |
-| Données anciennes | 30 € | Dates de 300 jours | Non pris en compte | Pénalité d'ancienneté |
-
-Les scénarios automatisés sont dans `tests/t_confidence.js`.
+Les tests couvrent 3, 10, 40 et 100 annonces, des volumes statistiques incohérents, les doublons inter-sources, les plateformes inconnues, les états inconnus, la dispersion, les valeurs aberrantes et les annonces anciennes. Fixtures synthétiques uniquement.

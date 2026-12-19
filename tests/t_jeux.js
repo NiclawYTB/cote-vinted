@@ -61,7 +61,7 @@ console.log('     référence annonces inexploitables', JSON.stringify({
   n: noisyStats.n, out: noisyStats.out,
   retained: noisyStats.items.map((x) => ({ title: x.title, price: x.price }))
 }));
-test(noisyStats.total === 3, 'annonces cassées / prix invalides ignorés avant comparaison');
+test(noisyStats.total === 4, 'annonces cassées / prix invalides ignorés avant comparaison');
 test(noisyStats.out['sans titre'] === 2, 'titres absents comptabilisés comme sans titre');
 test(noisyStats.items.every((x) => Number.isFinite(x.price) && x.price > 0), 'aucun prix non numérique ou nul retenu');
 

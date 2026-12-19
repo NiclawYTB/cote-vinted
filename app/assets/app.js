@@ -213,6 +213,7 @@
 
   async function runOne(src, q, force) {
     st.res[src.id] = { status: 'loading' };
+    st.excluded[src.id] = 0;
     render();
     const r = await fetchSrc(src, q, force, 'one');
     if (src.id === 'vinted') trackVinted(q, r);
@@ -227,6 +228,7 @@
     st.busy = true;
     st.open = null;
     st.out = {};
+    st.excluded = {};
     addHist(st.q.trim());
     await Promise.all(SOURCES.map((s) => runOne(s, q, force)));
     st.busy = false;

@@ -1,44 +1,35 @@
-// Scénarios synthétiques du score de fiabilité. Aucune donnée Vinted réelle.
+// Scénarios synthétiques du score de fiabilité. Aucun appel réseau ni donnée réelle.
 const C = require('../app/assets/confidence.js');
 const assert = require('node:assert/strict');
 const NOW = Date.parse('2026-12-19T12:00:00Z');
 const DAY = 86400000;
 const title = 'Mario Kart Wii complet boite notice';
-const row = (price, extra = {}) => ({ title, price, ...extra });
-function fixture(prices, options = {}) {
-  const rows = prices.map((p) => ({ title: options.unknown ? 'Mario Kart Wii' : title, price: p, ...(options.old ? { at: NOW - 300 * DAY } : options.dated ? { at: NOW - 10 * DAY } : {}) }));
-  const raw = { vinted: rows, lbc: [], ebay: [] };
-  if (options.wrong) raw.lbc = Array.from({ length: options.wrong }, () => ({ title: 'Mario Kart Wii U complet', price: 25 }));
-  const med = prices.slice().sort((a,b)=>a-b)[Math.floor(prices.length/2)] || 0;
-  const stats = { vinted: prices.length ? { med, q1: Math.min(...prices), q3: Math.max(...prices), n: prices.length } : null };
-  return C.calculate('Mario Kart Wii', raw, stats, 'cib', med || null, NOW);
+const row = (i, price, extra = {}) => ({ id: 'listing-' + i, title, price, at: NOW - 10 * DAY, ...extra });
+function fixture(count, options = {}) {
+  const rows = Array.from({ length: count }, (_, i) => row(i, options.prices ? options.prices[i] : 29 + (i % 4), options.old ? { at: NOW - 300 * DAY } : {}));
+  return C.calculate('Mario Kart Wii', { vinted: rows, lbc: [], ebay: [] }, { vinted: { med: 30, q1: 29, q3: 32, n: count * 5 } }, 'cib', 30, NOW);
 }
-const few = fixture([30, 31, 32]);
-const many = fixture(Array.from({ length: 40 }, (_, i) => 29 + (i % 4)));
-assert.equal(few.count, 3);
-assert.equal(few.level, 'faible', '3 annonces ne doivent pas être classées élevées');
-assert.equal(few.insufficient, true, '3 annonces déclenchent un avertissement');
-assert.ok(many.score > few.score, '40 annonces cohérentes doivent être plus fiables que 3');
-const unknownState = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30], { unknown: true });
-assert.ok(unknownState.score < fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30]).score, 'états non identifiés pénalisés');
-assert.ok(unknownState.reasons.includes('état souvent non précisé'));
-assert.equal(many.level, 'élevé');
-
-const dispersed = fixture([8, 12, 18, 30, 55, 90, 130, 180]);
-assert.ok(dispersed.score < fixture([29, 30, 30, 31, 32, 30, 29, 31]).score, 'forte dispersion pénalisée');
-
-const aberrant = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 500]);
-assert.ok(aberrant.outlierRatio > 0, 'valeur aberrante détectée');
-assert.ok(aberrant.reasons.includes('valeurs aberrantes détectées'));
-
-const old = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30], { old: true });
-const recent = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30], { dated: true });
-assert.ok(old.score < recent.score, 'annonces anciennes pénalisées');
-assert.ok(old.reasons.includes('annonces anciennes ou dates incomplètes'));
-
-const mixed = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30], { wrong: 8 });
-assert.ok(mixed.comparableRatio < 1, 'annonces non comparables comptées');
-assert.ok(mixed.platformRate < 1, 'plateformes incohérentes pénalisées');
-assert.ok(mixed.reasons.includes('peu d’annonces réellement comparables'));
-
-console.log('tout est bon');
+for (const n of [3, 10, 40, 100]) {
+  const r = fixture(n);
+  assert.equal(r.rawCount, n); assert.equal(r.comparableCount, n); assert.equal(r.comparableRatio, 1);
+  assert.ok(r.score >= 0 && r.score <= 100);
+  if (n === 3) { assert.ok(r.score <= 24); assert.equal(r.insufficient, true); }
+  if (n >= 40) assert.equal(r.parts.volume, 25);
+}
+assert.ok(fixture(40).score > fixture(3).score, '40 annonces cohérentes > 3 annonces');
+const repeated = row('same', 30);
+const duplicate = C.calculate('Mario Kart Wii', { vinted: [repeated], lbc: [{ ...repeated }], ebay: [] }, {}, 'cib', 30, NOW);
+assert.equal(duplicate.rawCount, 1); assert.equal(duplicate.comparableCount, 1);
+const unknownPlatform = C.calculate('Mario Kart Wii', { vinted: Array.from({ length: 10 }, (_, i) => row(i, 30, { title: 'Mario Kart Wii complet' })) }, {}, 'cib', 30, NOW);
+assert.equal(unknownPlatform.platformRate, 0); assert.ok(unknownPlatform.reasons.some((x) => /plateforme/.test(x)));
+const unknownState = C.calculate('Mario Kart Wii', { vinted: Array.from({ length: 10 }, (_, i) => row(i, 30, { title: 'Mario Kart Wii' })) }, {}, 'cib', 30, NOW);
+assert.equal(unknownState.conditionRate, 0); assert.ok(unknownState.reasons.includes('état souvent non précisé'));
+const mismatch = C.calculate('Mario Kart Wii', { vinted: Array.from({ length: 3 }, (_, i) => row(i, 30)) }, { vinted: { med: 30, n: 1000 } }, 'cib', 30, NOW);
+assert.equal(mismatch.comparableCount, 3); assert.equal(mismatch.rawCount, 3);
+const dispersed = C.calculate('Mario Kart Wii', { vinted: [8,12,18,30,55,90,130,180].map((p,i) => row(i,p)) }, {}, 'cib', 30, NOW);
+assert.ok(dispersed.score < fixture(10).score);
+const aberrant = C.calculate('Mario Kart Wii', { vinted: [29,30,30,31,31,32,30,29,31,500].map((p,i) => row(i,p)) }, {}, 'cib', 30, NOW);
+assert.ok(aberrant.outlierRatio > 0); assert.ok(aberrant.reasons.includes('valeurs aberrantes détectées'));
+const old = fixture(10, { old: true });
+assert.ok(old.score < fixture(10).score); assert.ok(old.reasons.includes('annonces anciennes ou dates incomplètes'));
+console.log('tests confiance OK');

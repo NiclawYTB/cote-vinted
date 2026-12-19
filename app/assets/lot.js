@@ -213,7 +213,7 @@
       let weight = 1;
       if (age != null) {
         if (mode === 'progressive') weight = age < 30 * DAY ? 1 : age < 60 * DAY ? 0.8 : age < 90 * DAY ? 0.6 : 0.4;
-        else weight = Math.exp(-age / (45 * DAY));
+        else weight = Math.pow(0.5, age / (45 * DAY));
       }
       return { price: item.price, weight };
     }).sort((a, b) => a.price - b.price);

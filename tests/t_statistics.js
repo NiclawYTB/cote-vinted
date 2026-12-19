@@ -78,6 +78,12 @@ for (const fixture of fixtures.filter((f) => /extrême|extrêmes/.test(f.name)))
   assert.equal(result.n, fixture.prices.length, fixture.name + ': effectif conservé');
 }
 
+// Le complément MAD doit aussi repérer un groupe qui élargit les quartiles IQR.
+const clusteredLow = S.robustStats([28,29,30,30,30,31,32,30,1,1,1]);
+assert.equal(clusteredLow.outliers.count, 3, 'MAD repère les trois extrêmes bas groupés');
+const clusteredBoth = S.robustStats([1,1,28,29,30,30,30,31,999,999]);
+assert.equal(clusteredBoth.outliers.count, 4, 'MAD repère les groupes extrêmes aux deux extrémités');
+
 // La moyenne est exactement la meilleure méthode lorsque la référence est définie comme la moyenne.
 const meanTarget = fixtures.filter((f) => f.target === 'mean');
 for (const f of meanTarget) close(mean(f.prices), f.reference, f.name + ': moyenne égale à la référence');

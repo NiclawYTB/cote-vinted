@@ -23,7 +23,7 @@
 
   function classify(text, platformOf) {
     const normalized = fold(text);
-    const found = EDITIONS.filter((entry) => entry.re.test(normalized) && !(entry.id === 'platinum' && /\\bpokemon platinum\\b/.test(normalized) && !/\\bplatinum edition\\b/.test(normalized))).map((entry) => entry.id);
+    const found = EDITIONS.filter((entry) => entry.re.test(normalized) && !(entry.id === 'platinum' && /\bpokemon platinum\b/.test(normalized) && !/\bplatinum edition\b/.test(normalized))).map((entry) => entry.id);
     const unique = [...new Set(found)];
     const nonStandard = unique.filter((id) => id !== 'standard');
     const regionHits = REGIONS.filter((entry) => entry.re.test(normalized)).map((entry) => entry.id);

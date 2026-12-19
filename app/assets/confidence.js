@@ -11,7 +11,6 @@
       try { const u = new URL(item.url); u.search = ''; u.hash = ''; return 'url:' + u.hostname.toLowerCase() + u.pathname.replace(/\\/$/, '').toLowerCase(); }
       catch (_) { return 'url:' + String(item.url).trim().toLowerCase(); }
     }
-    if (item.id != null && String(item.id).trim()) return source + ':id:' + String(item.id).trim();
     const title = String(item.title || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return title && Number.isFinite(item.price) ? 'fallback:' + title + '|' + item.price : source + ':' + title;
   }

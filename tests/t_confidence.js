@@ -34,6 +34,7 @@ assert.ok(old.reasons.includes('annonces anciennes ou dates incomplètes'));
 
 const mixed = fixture([29, 30, 30, 31, 31, 32, 30, 29, 31, 30], { wrong: 8 });
 assert.ok(mixed.comparableRatio < 1, 'annonces non comparables comptées');
+assert.ok(mixed.platformRate < 1, 'plateformes incohérentes pénalisées');
 assert.ok(mixed.reasons.includes('peu d’annonces réellement comparables'));
 
 console.log('tout est bon');

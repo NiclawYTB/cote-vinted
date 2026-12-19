@@ -39,6 +39,8 @@ const comparable = L.strictStats('Mario Kart 8 Deluxe Switch', [
 ], null);
 ok(comparable.n === 10 && comparable.med === 30, 'filtre métier : autre jeu écarté avant statistiques');
 ok(comparable.outliers.count === 2, 'prix inhabituel comparable conservé et simplement signalé');
-console.log('MAE', JSON.stringify(Object.fromEntries(Object.entries(errors).map(([k,v])=>[k,Math.round(v/scenarios.length*100)/100]))));
+const mae = Object.fromEntries(Object.entries(errors).map(([k,v])=>[k,Math.round(v/scenarios.length*100)/100]));
+ok(mae.mean === 33.27 && mae.median === 0 && mae.weighted === 0.01 && mae.adaptive === 0, 'MAE reproductible : ' + JSON.stringify(mae));
+console.log('MAE', JSON.stringify(mae));
 console.log(fails ? fails + ' échec(s)' : 'tout est bon');
 process.exit(fails ? 1 : 0);

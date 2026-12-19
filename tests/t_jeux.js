@@ -80,6 +80,15 @@ test(L.matchWhy('Mario Kart 8 Deluxe Switch', '').why === 'sans titre', 'titre v
 test(L.parseLine('') === null, 'ligne vide ignorée');
 test(L.parseLine('Mario Kart 8 Deluxe Switch').plat === 'Switch', 'plateforme extraite de la ligne');
 
+// Mention « Nouvelle façon de jouer » (rééditions Wii) : facultative dans la recherche comme dans les annonces.
+{
+  const q = 'Pikmin 2 Nouvelle façon de jouer Wii';
+  for (const t of ['Pikmin 2 Wii', 'Pikmin 2 Wii complet', 'Jeu Wii Pikmin 2', 'Pikmin 2 New Play Control! Wii']) test(L.gameMatch(q, t) > 0, 'Pikmin 2 NFDJ : « ' + t + ' » gardé');
+  for (const t of ['Pikmin 2 GameCube', 'Pikmin Wii nouvelle façon de jouer', 'Pikmin 3 Wii U']) test(L.gameMatch(q, t) === 0, 'Pikmin 2 NFDJ : « ' + t + ' » écarté');
+  const Q = require(path.join(__dirname, '../app/assets/query.js'));
+  test(Q.forSource('vinted', q) === 'Pikmin 2 Wii', 'recherche envoyée à Vinted sans la mention');
+}
+
 // 6. Les calculs de cote ne doivent pas muter les clés de stockage protégées.
 const storage = new Map();
 const protectedExact = ['cotes', 'mescotes', 'stock', 'flash', 'cotesV'];

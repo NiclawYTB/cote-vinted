@@ -90,6 +90,7 @@
   // (VII = 7), noms de versions Pokémon en 5 langues (Noire = Black = Nera…), titres français / anglais (Lapins Crétins = Rabbids).
   // Faute de frappe dans la recherche (« Minceaft ») : si rien ne correspond, on réessaie avec la recherche corrigée (Q.fix).
   function matchWhy(query, title, item) {
+    if (typeof query === 'string' && Q.stripLabel) { query = Q.stripLabel(query); if (typeof title === 'string') title = Q.stripLabel(title); }
     const r = matchOne(query, title, item);
     if (r.score || r.why !== 'autre jeu' || typeof query !== 'string') return r;
     const fx = Q.fix(query);

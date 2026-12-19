@@ -464,6 +464,15 @@
     ['complet'], ['complete'], ['cib'], ['loose'], ['neuf'], ['neuve'], ['scelle'], ['scellee'], ['blister'], ['tbe'], ['occasion'], ['pal'], ['vf'], ['fra'], ['fr'],
     ['notice'], ['boite'], ['boitier'], ['manuel'], ['cartouche'], ['seul'], ['seule']];
   const fw = (w) => fold(w).replace(/[^a-z0-9+]+/g, '');
+  // Mentions de collection qui ne font pas partie du nom du jeu : « Nouvelle façon de jouer ! » / « New Play Control! »
+  // (rééditions Wii de jeux GameCube). Peu de vendeurs les écrivent : les exiger écartait la plupart des annonces
+  // (« Pikmin 2 Wii ») et ne gardait que les plus chères. Retirées de la recherche et de la comparaison des titres.
+  const LABEL = /(?:^|\s)(?:nouvelle\s+fa[cç]on\s+de\s+jouer|new\s+play\s+control)\s*!?(?=\s|$)/gi;
+  function stripLabel(q) {
+    const s = String(q || '');
+    const out = s.replace(LABEL, ' ').replace(/\s+/g, ' ').trim();
+    return out.length >= 2 ? out : s.trim();
+  }
   function stripCond(q) {
     const w = String(q || '').split(/\s+/).filter(Boolean), f = w.map(fw), drop = new Array(w.length).fill(false);
     for (let i = 0; i < w.length; i++) {
@@ -576,7 +585,7 @@
     const raw = String(q || '').trim();
     const L = lot();
     if (!L || !L.platformOf(raw).length) return raw;
-    let t = stripCond(fix(raw).q);
+    let t = stripLabel(stripCond(fix(raw).q));
     if (!L.platformOf(t).length) t = raw;
     if (id === 'pricecharting') t = toEnglish(t) || t;
     return t;
@@ -584,7 +593,7 @@
 
   // Mesures (test/stress_names.js) : remplacer la liste protégée par une autre.
   const setProtect = (words) => { PROTECT = new Set(words); FIXED.clear(); };
-  const api = { analyze, near, dist, foldWord, otherVersion, spinOff, optional, sequel, bundle, offTopic, fix, stripCond, toEnglish, forSource, setProtect, ONE_LANG };
+  const api = { analyze, near, dist, foldWord, otherVersion, spinOff, optional, sequel, bundle, offTopic, fix, stripCond, stripLabel, toEnglish, forSource, setProtect, ONE_LANG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).query = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

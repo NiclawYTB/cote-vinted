@@ -55,7 +55,8 @@
     })() : null;
     const outliers = outlierRatio(prices);
 
-    const platforms = rows.map((x) => L.platformOf(x.title)).filter((p) => p.length);
+    const platformRows = MARKET.flatMap((id) => Array.isArray(raw && raw[id]) ? raw[id] : []).filter((item) => item && item.title);
+    const platforms = platformRows.map((item) => L.platformOf(item.title)).filter((p) => p.length);
     const expected = L.platformOf(query);
     const platformRate = platforms.length
       ? platforms.filter((p) => p.some((x) => expected.includes(x))).length / platforms.length

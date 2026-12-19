@@ -27,17 +27,17 @@ La classification détaillée est exposée par `VH.lot.classifyCondition(titre, 
 
 ## Mesure synthétique avant / après
 
-Jeu témoin : Mario Kart 8 Deluxe Switch. Prix synthétiques (pas des prix de marché) :
+Jeu témoin : Mario Kart 8 Deluxe Switch. Le scénario de régression utilise des formulations anglaises « box only », « case only », « incomplete » et « missing parts », qui n'étaient pas reconnues par l'ancien classificateur et pouvaient rester dans la cote complète. Prix synthétiques (pas des prix de marché) :
 
 | Groupe | Prix utilisés | Nombre |
 |---|---:|---:|
 | Jeux complets valides | 40 €, 42 €, 44 € | 3 |
 | Boîte seule / boîte vide | 4 €, 3 € | 2 |
-| HS / incomplet | 2 €, 5 € | 2 |
+| Incomplet / pièces manquantes | 2 €, 5 € | 2 |
 
-- Avant filtrage dédié des états : médiane des 7 annonces mélangées = **5 €**.
+- Avant filtrage dédié des états : médiane des 7 annonces mélangées = **4 €**.
 - Après filtrage : médiane des 3 jeux complets = **42 €**.
-- Écart absolu sur cette cote témoin : **37 €** ; erreur relative de la médiane mélangée face à la référence propre : **88,1 %**.
+- Écart absolu sur cette cote témoin : **38 €** ; erreur relative de la médiane mélangée face à la référence propre : **90,5 %**.
 - Après filtrage : erreur sur ce jeu témoin = **0 %**.
 
 Ce jeu de données est volontairement synthétique et sert à vérifier l'effet du filtre, pas à prétendre mesurer l'erreur moyenne sur le marché Vinted réel.

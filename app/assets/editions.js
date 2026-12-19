@@ -23,12 +23,12 @@
 
   function classify(text, platformOf) {
     const normalized = fold(text);
-    const found = EDITIONS.filter((entry) => entry.re.test(normalized)).map((entry) => entry.id);
+    const found = EDITIONS.filter((entry) => entry.re.test(normalized) && !(entry.id === 'platinum' && /\\bpokemon platinum\\b/.test(normalized) && !/\\bplatinum edition\\b/.test(normalized))).map((entry) => entry.id);
     const unique = [...new Set(found)];
     const nonStandard = unique.filter((id) => id !== 'standard');
     const regionHits = REGIONS.filter((entry) => entry.re.test(normalized)).map((entry) => entry.id);
     const platforms = typeof platformOf === 'function' ? [...new Set(platformOf(text) || [])] : [];
-    const ambiguous = nonStandard.length > 1 || regionHits.length > 1 || platforms.length > 1;
+    const ambiguous = nonStandard.length > 1 || (nonStandard.length > 0 && unique.includes('standard')) || regionHits.length > 1 || platforms.length > 1;
     return {
       edition: ambiguous ? null : (nonStandard[0] || 'standard'),
       region: regionHits.length === 1 ? regionHits[0] : null,

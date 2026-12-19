@@ -5,6 +5,9 @@ const ok = (c, m) => { if (!c) { fails++; console.log('ÉCHEC', m); } else conso
 const cases = [
   ['Mario Kart 8 Deluxe Switch complet avec boîte et notice', 'complete_with_manual'],
   ['Mario Kart 8 Deluxe Switch complet sans notice', 'complete_no_manual'],
+  ['Mario Kart 8 Deluxe Switch complet avec notice', 'complete_with_manual'],
+  ['Mario Kart 8 Deluxe Switch boxed with manual', 'complete_with_manual'],
+  ['Mario Kart 8 Deluxe Switch complete without manual', 'complete_no_manual'],
   ['Mario Kart 8 Deluxe Switch boîte seule', 'box_only'],
   ['Mario Kart 8 Deluxe Switch boîte vide', 'box_empty'],
   ['Mario Kart 8 Deluxe Switch jeu seul', 'game_only'],
@@ -12,6 +15,8 @@ const cases = [
   ['Zelda Twilight Princess Wii disque seul', 'disc_only'],
   ['FIFA 24 PS4 neuf sous blister', 'sealed'],
   ['Mario Kart 8 Deluxe Switch cassé', 'damaged'],
+  ['Mario Kart 8 Deluxe Switch sealed', 'sealed'],
+  ['Mario Kart 8 Deluxe Switch factory sealed', 'sealed'],
   ['Mario Kart 8 Deluxe Switch HS', 'damaged'],
   ['Mario Kart 8 Deluxe Switch pour pièces', 'damaged'],
   ['Pokémon Noir DS incomplet', 'incomplete'],
@@ -27,6 +32,11 @@ const cases = [
   ['Pokémon Black DS complete without manual', 'complete_no_manual'],
   ['Mario Kart 8 Deluxe Switch vendido solo', 'unknown'],
   ['Mario Kart 8 Deluxe Switch sold separately', 'unknown'],
+  ['Star Wars The Complete Saga Wii', 'unknown'],
+  ['Broken Sword PS1', 'unknown'],
+  ['Mario Kart 8 Deluxe Switch édition complète', 'unknown'],
+  ['Mario Kart 8 Deluxe Switch complet', 'unknown'],
+  ['La Boîte de Pandore', 'unknown'],
 ];
 for (const [title, expected] of cases) {
   ok(L.classifyCondition(title) === expected, title + ' → ' + L.classifyCondition(title) + ' (attendu ' + expected + ')');
@@ -35,9 +45,12 @@ ok(L.condOf('Mario Kart 8 Deluxe Switch complet sans notice') === 'cib', 'compat
 ok(L.condOf('Pokémon Noir DS cartouche seule') === 'loose', 'compatibilité historique : cartouche seule');
 ok(L.condOf('FIFA 24 PS4 neuf sous blister') === 'neuf', 'compatibilité historique : neuf scellé');
 
+// Faux positifs : « complet » dans un titre de jeu ou une édition ne décrit pas l'état.
 // « vendu seul » ne doit pas faire basculer l'annonce en jeu sans boîte.
 ok(L.classifyCondition('Mario Kart 8 Deluxe Switch vendu seul') === 'unknown', 'vendu seul reste un état inconnu');
 ok(L.classifyCondition('Mario Kart 8 Deluxe Switch sold separately') === 'unknown', 'sold separately reste un état inconnu');
+ok(L.classifyCondition('Mario Kart 8 Deluxe Switch', 'Neuf avec étiquette') === 'sealed', 'statut Vinted neuf avec étiquette');
+ok(L.classifyCondition('Mario Kart 8 Deluxe Switch', 'Très bon état') === 'unknown', 'statut très bon état ne signifie pas neuf');
 
 // Matrice de cote : les annonces boîte seule/vide, HS et incomplètes sont exclues.
 const listings = [

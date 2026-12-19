@@ -40,7 +40,12 @@
   function calculate(query, raw, statsBySource, want, estimate, now = Date.now()) {
     const found = comparableRows(query, raw || {}, want || 'cib');
     const rows = found.rows;
-    const count = rows.length;
+    const matchedCount = rows.length;
+    const count = MARKET.reduce((sum, id) => {
+      const sourceRows = rows.filter((x) => x.source === id);
+      const sourceStats = statsBySource && statsBySource[id];
+      return sum + (sourceStats && Number.isFinite(sourceStats.n) ? sourceStats.n : sourceRows.length);
+    }, 0);
     const ratio = found.total ? count / found.total : 0;
     const sources = [...new Set(rows.map((x) => x.source))];
     const prices = rows.map((x) => x.price);
@@ -56,7 +61,7 @@
       ? platforms.filter((p) => p.some((x) => expected.includes(x))).length / platforms.length
       : null;
     const knownConditions = rows.filter((x) => x.condition != null).length;
-    const conditionRate = count ? knownConditions / count : 0;
+    const conditionRate = matchedCount ? knownConditions / matchedCount : 0;
 
     const dated = rows.map((x) => {
       let at = x.at ?? x.created_at_ts ?? x.created_at ?? null;
@@ -67,7 +72,7 @@
       if (at < 946684800000 || at > now + 5 * 60000) return null;
       return Math.max(0, (now - at) / 86400000);
     }).filter((x) => x != null);
-    const ageCoverage = count ? dated.length / count : 0;
+    const ageCoverage = matchedCount ? dated.length / matchedCount : 0;
     const medianAge = dated.length ? [...dated].sort((a, b) => a - b)[Math.floor(dated.length / 2)] : null;
 
     const marketStats = MARKET.map((id) => statsBySource && statsBySource[id])

@@ -26,8 +26,8 @@ gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'empty', items: [] }
 ok(gone.length === 0, 'résultat vide : aucune disparition déduite');
 gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', cached: true, items: [item(120)] }, keep, start + 180 * 60000);
 ok(gone.length === 0, 'résultat en cache : aucune observation');
-tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(130), item(125)] }, keep, start + 210 * 60000);
-gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(140), item(135)] }, keep, start + 220 * 60000);
+tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(140), item(135), item(130)] }, keep, start + 210 * 60000);
+gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(150), item(145)] }, keep, start + 220 * 60000);
 ok(gone.length === 0, 'absence trop rapprochée : non comptée');
 ok(tracker.key === 'gs:seen', 'nouvelle clé dédiée');
 ok(values.get('vt:mario kart wii') === JSON.stringify({ at: 1, items: { 77: { p: 20, t: 'Mario Kart Wii' } } }) && values.get('vg:mario kart wii') === JSON.stringify([{ id: '76', p: 18, at: 2 }]), 'clés vt: et vg: strictement inchangées');

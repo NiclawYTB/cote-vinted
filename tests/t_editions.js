@@ -36,6 +36,7 @@ assert.equal(same('Zelda PS2', 'Zelda PS3').why, 'autre console');
 assert.equal(lot.matchWhy('Zelda DS', 'Zelda Collector Edition DS').why, 'autre édition');
 assert.equal(lot.matchWhy('Zelda DS', 'Zelda DS').score > 0, true);
 assert.equal(E.classify('Zelda Collector Edition / Limited Edition').ambiguous, true);
+assert.equal(E.classify('Zelda NTSC DS').ambiguous, true);
 assert.equal(E.classify('The Ultimate Spider-Man').edition, 'standard');
 assert.equal(E.classify('The Collection').edition, 'standard');
 assert.equal(E.classify('Zelda Edition Deluxe').edition, 'standard');

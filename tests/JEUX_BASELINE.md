@@ -23,7 +23,7 @@ Ces valeurs décrivent le comportement du moteur présent sur `main` au moment d
 | Pokémon Noir / Noire DS | reconnu |
 | Cartouche seule | état `loose` |
 | Boîte + notice | état `cib` |
-| Boîte seule | état indéterminé (`null`) |
+| Boîte seule | état indéterminé (`null`) et actuellement acceptée dans les annonces complètes faute de signal d'exclusion |
 | FIFA 23 PS4, prix 1, 12, 13, 14, 15, 16, 17, 999 € | 1 € et 999 € exclus du calcul statistique ; 6 prix retenus ; médiane 14,50 €. Attention : la liste détaillée `items` renvoie encore les 8 annonces, dont les deux aberrantes. |
 | Annonce de recherche contenant le nom exact | conservée par le moteur actuel |
 | Titre absent | motif `sans titre` |

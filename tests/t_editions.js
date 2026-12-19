@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const E = require('../app/assets/editions.js');
+const lot = require('../app/assets/lot.js');
 const platformOf = (s) => {
   const t = E.fold(s);
   return [
@@ -28,6 +29,10 @@ assert.equal(same('Zelda Bundle Switch', 'Zelda Switch').why, 'édition non conf
 assert.equal(same('Zelda Japan DS', 'Zelda USA DS').why, 'autre région');
 assert.equal(same('Zelda PS2', 'Zelda PS3').why, 'autre console');
 assert.equal(same('Zelda DS', 'Zelda 3DS').why, 'autre console');
+assert.equal(same('Mario Kart Switch', 'Mario Kart Wii').why, 'autre console');
+assert.equal(same('Zelda PS2', 'Zelda PS3').why, 'autre console');
+assert.equal(lot.matchWhy('Zelda DS', 'Zelda Collector Edition DS').why, 'autre édition');
+assert.equal(lot.matchWhy('Zelda DS', 'Zelda DS').score > 0, true);
 assert.equal(E.classify('Zelda Collector Edition / Limited Edition').ambiguous, true);
 assert.equal(E.classify('The Ultimate Spider-Man').edition, 'standard');
 assert.equal(E.classify('The Collection').edition, 'standard');

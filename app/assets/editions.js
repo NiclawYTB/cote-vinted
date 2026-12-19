@@ -8,6 +8,7 @@
     // Platinum est un label de réédition, pas un mot-clé autonome :
     // on exige un marqueur d'édition ou une plateforme compatible.
     { id: 'platinum', re: /\b(?:platinum hits?|platinum edition|edition platinum|edition platine|platine edition|platine)\b/ },
+    { id: 'platinum-platform', re: /\bplatinum\s+(?:ps1|ps2|ps3|xbox)\b$/ },
     { id: 'essentials', re: /\b(?:essentials edition|edition essentials|edition essentiale|gamme essentials)\b/ },
     { id: 'essentials-platform', re: /\bessentials\b/ },
     { id: 'goty', re: /\b(?:goty|game of the year)(?: edition)?\b/ },
@@ -24,7 +25,7 @@
     { id: 'america', re: /\b(?:usa|us version|version us|american|americaine|ntsc u)\b/ },
     { id: 'europe', re: /\b(?:european|europe|pal|eur|version europeenne)\b/ }
   ];
-  const MULTI_GAME_LOT = /\b(?:lot(?: de)?|pack|bundle)\s+\d*\s*(?:de\s+)?(?:jeux|games|titres)\b|\b\d+\s+(?:jeux|games)\b|\b(?:multi game|multiple games|lot of games|games lot)\b/;
+  const MULTI_GAME_LOT = /\b(?:lot|pack|bundle)\s+(?:de\s+)?\d*\s*(?:de\s+)?(?:jeux|games|titres)\b|\b(?:bundle|pack)\s+of\s+\d*\s*games\b|\b\d+\s+(?:jeux|games)\b|\b(?:multi game|multiple games|lot of games|games lot)\b/;
   const CONSOLE_PLATFORMS = new Set(['ps1', 'ps2', 'ps3', 'psp']);
 
   function classify(text, platformOf) {
@@ -33,7 +34,7 @@
     const isPokemonPlatinum = /\bpokemon platinum\b/.test(normalized);
     const isMultiGameLot = MULTI_GAME_LOT.test(normalized);
     const found = EDITIONS.filter((entry) => {
-      if (entry.id === 'platinum') return !isPokemonPlatinum && entry.re.test(normalized);
+      if (entry.id === 'platinum' || entry.id === 'platinum-platform') return !isPokemonPlatinum && entry.re.test(normalized);
       if (entry.id === 'essentials-platform') {
         // « Essentials » seul n'est un label que dans un contexte PS3/PSP,
         // en position de suffixe (avant/après la plateforme).
@@ -43,7 +44,7 @@
       }
       if (entry.id === 'bundle') return !isMultiGameLot && entry.re.test(normalized);
       return entry.re.test(normalized);
-    }).map((entry) => entry.id === 'essentials-platform' ? 'essentials' : entry.id);
+    }).map((entry) => entry.id === 'essentials-platform' ? 'essentials' : entry.id === 'platinum-platform' ? 'platinum' : entry.id);
     const unique = [...new Set(found)];
     const nonStandard = unique.filter((id) => id !== 'standard');
     const regionHits = REGIONS.filter((entry) => entry.re.test(normalized)).map((entry) => entry.id);

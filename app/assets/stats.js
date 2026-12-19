@@ -126,7 +126,7 @@
     const scale = Math.max(iqr, median * 0.08, 0.01);
     const weights = values.map((p) => 1 / (1 + Math.pow((p - median) / scale, 2)));
     const weighted = values.reduce((sum, p, i) => sum + p * weights[i], 0) / weights.reduce((sum, w) => sum + w, 0);
-    const cv = avg ? Math.sqrt(mean(values.map((p) => Math.pow(p - avg, 2))) / avg : 0;
+    const cv = avg ? Math.sqrt(mean(values.map((p) => Math.pow(p - avg, 2)))) / avg : 0;
     const spread = median ? iqr / median : 0;
     // Moyenne si le marché est homogène ; pondérée si la dispersion reste modérée ; médiane sinon.
     const method = cv <= 0.12 && spread <= 0.2 ? 'mean' : cv <= 0.3 && spread <= 0.55 ? 'weighted' : 'median';

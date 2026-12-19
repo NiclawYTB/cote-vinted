@@ -22,8 +22,8 @@ Les dates absentes ne sont jamais inventées : elles diminuent la note et sont s
 - Faible : 0–44.
 - Moyen : 45–69.
 - Élevé : 70–100.
-- Moins de 3 annonces comparables : avertissement « données insuffisantes » et score plafonné à 24.
-- 3–4 annonces : score plafonné à 44 ; 5–7 : 59 ; 8–11 : 69.
+- Moins de 5 annonces comparables : avertissement « données insuffisantes ».
+- Moins de 3 annonces : score plafonné à 24 ; 3–4 annonces : 44 ; 5–7 : 59 ; 8–11 : 69.
 
 Le score est recalculé en mémoire à partir des réponses déjà chargées. Aucune nouvelle requête Vinted, aucune nouvelle clé localStorage.
 

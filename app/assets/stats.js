@@ -131,7 +131,13 @@
     // Moyenne si le marché est homogène ; pondérée si la dispersion reste modérée ; médiane sinon.
     const method = cv <= 0.12 && spread <= 0.2 ? 'mean' : cv <= 0.3 && spread <= 0.55 ? 'weighted' : 'median';
     const fences = { low: q1 - 1.5 * iqr, high: q3 + 1.5 * iqr };
-    const outliers = values.filter((p) => p < fences.low || p > fences.high);
+    // Le seul IQR peut manquer un groupe d'extrêmes (qui élargit lui-même les quartiles).
+    // Complément MAD : signalement uniquement, sans retirer aucune observation.
+    const deviations = values.map((p) => Math.abs(p - median)).sort((a, b) => a - b);
+    const mad = qt(deviations, 0.5);
+    const madRadius = mad > 0 ? 3 * 1.4826 * mad : Infinity;
+    const outlierBounds = { low: Math.max(fences.low, median - madRadius), high: Math.min(fences.high, median + madRadius) };
+    const outliers = values.filter((p) => p < outlierBounds.low || p > outlierBounds.high);
     const min = values[0], max = values[values.length - 1];
     const bins = Array.from({ length: 5 }, (_, i) => ({ from: r2(min + (max - min) * i / 5), to: r2(i === 4 ? max : min + (max - min) * (i + 1) / 5), count: 0 }));
     for (const p of values) {
@@ -143,7 +149,7 @@
       med: r2(selected), q1: r2(q1), q3: r2(q3), n: values.length,
       method, methods: { mean: r2(avg), median: r2(median), weighted: r2(weighted) },
       dispersion: { iqr: r2(iqr), cv: r2(cv), ratio: r2(spread) },
-      outliers: { count: outliers.length, values: outliers.map(r2), low: r2(fences.low), high: r2(fences.high) },
+      outliers: { count: outliers.length, values: outliers.map(r2), low: r2(outlierBounds.low), high: r2(outlierBounds.high) },
       distribution: bins
     };
   }

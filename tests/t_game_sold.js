@@ -2,7 +2,7 @@
 const fs = require('fs');
 const vm = require('vm');
 const code = fs.readFileSync(require('path').join(__dirname, '../app/assets/gamesold.js'), 'utf8');
-const values = new Map();
+const values = new Map([['vt:mario kart wii', JSON.stringify({ at: 1, items: { 77: { p: 20, t: 'Mario Kart Wii' } } })], ['vg:mario kart wii', JSON.stringify([{ id: '76', p: 18, at: 2 }])]]);
 const storage = { getItem: (key) => values.get(key) || null, setItem: (key, value) => values.set(key, value) };
 const context = { window: {}, globalThis: {}, Date, JSON, Number, String, Object, Array, Math, Set, Map };
 vm.runInNewContext(code, context);
@@ -29,6 +29,7 @@ ok(gone.length === 0, 'résultat en cache : aucune observation');
 tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(130), item(125)] }, keep, start + 210 * 60000);
 gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(140), item(135)] }, keep, start + 220 * 60000);
 ok(gone.length === 0, 'absence trop rapprochée : non comptée');
-ok(tracker.key === 'gs:seen', 'nouvelle clé dédiée, clés vt:/vg: intactes');
+ok(tracker.key === 'gs:seen', 'nouvelle clé dédiée');
+ok(values.get('vt:mario kart wii') === JSON.stringify({ at: 1, items: { 77: { p: 20, t: 'Mario Kart Wii' } } }) && values.get('vg:mario kart wii') === JSON.stringify([{ id: '76', p: 18, at: 2 }]), 'clés vt: et vg: strictement inchangées');
 console.log(fails ? fails + ' échec(s)' : 'tout est bon');
 process.exit(fails ? 1 : 0);

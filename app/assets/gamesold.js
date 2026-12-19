@@ -32,7 +32,7 @@
           prior.misses = (prior.misses || 1) + 1;
           prior.lastSeenMissingAt = now;
         } else {
-          nextGone.push({ id: /^\\d+$/.test(id) ? Number(id) : id, price: old.price, title: old.title, firstMissingAt: now, lastSeenMissingAt: now, misses: 1, status: 'unknown' });
+          nextGone.push({ id: /^\d+$/.test(id) ? Number(id) : id, price: old.price, title: old.title, firstMissingAt: now, lastSeenMissingAt: now, misses: 1, status: 'unknown' });
         }
       }
     }

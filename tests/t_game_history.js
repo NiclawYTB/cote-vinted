@@ -40,7 +40,7 @@ ok(H.identity('Mario Kart 8 Deluxe Switch', 'cib') !== H.identity('Mario Kart 8 
 ok(H.identity('Mario Kart 8 Deluxe Switch', 'cib') !== H.identity('Mario Kart 8 Deluxe Switch', 'loose'), 'changement d’état crée une identité distincte');
 ok(H.identity('Mario Kart 8 Deluxe Switch', 'cib') !== H.identity('Mario Kart 8 Deluxe Wii U', 'cib'), 'changement de plateforme crée une identité distincte');
 ok(!H.record(storage, 'Mario Kart 8 Deluxe Switch', 'cib', { price: null, count: 1 }, now), 'relevé invalide ignoré');
-ok(!H.record(storage, 'Bad score Switch', 'cib', { price: 10, count: 1, confidenceScore: NaN }, now) === false, 'score manquant accepté sans bloquer le relevé');
+ok(H.record(storage, 'Bad score Switch', 'cib', { price: 10, count: 1, confidenceScore: NaN }, now) && H.get(storage, 'Bad score Switch', 'cib', 7, now)[0].confidenceScore === null, 'score absent accepté sans bloquer le relevé');
 
 legacy.forEach((k) => ok(JSON.parse(storage.getItem(k)).untouched, 'clé historique préservée ' + k));
 for (let i = 0; i < 105; i++) H.record(storage, 'Retention Test Switch', 'cib', { price: 10 + i, count: 3, confidence: 'faible', confidenceScore: 30 }, now - (104 - i) * DAY);

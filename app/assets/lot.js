@@ -193,6 +193,40 @@
   const med = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const r2 = (n) => Math.round(n * 100) / 100;
 
+  // Méthodes expérimentales de pondération temporelle, utilisées uniquement par les simulations.
+  // La cote de production reste inchangée tant qu'un benchmark sur des références réelles n'est pas disponible.
+  const DAY = 86400000;
+  function listingAge(item, now) {
+    let at = Number(item && item.at);
+    if (!Number.isFinite(at) || at <= 0) return null;
+    if (at < 1e12) at *= 1000; // secondes ou millisecondes
+    if (at < 946684800000 || at > now + 5 * 60000) return null;
+    return Math.max(0, now - at);
+  }
+  function ageWeightedMedian(items, now = Date.now(), mode = 'continuous') {
+    const rows = (items || []).filter((i) => Number.isFinite(i.price) && i.price > 0);
+    if (!rows.length) return null;
+    const dated = rows.map((item) => listingAge(item, now)).filter((age) => age != null);
+    if (dated.length < 3 || dated.length / rows.length < 0.6) return null;
+    const values = rows.map((item) => {
+      const age = listingAge(item, now);
+      let weight = 1;
+      if (age != null) {
+        if (mode === 'progressive') weight = age < 30 * DAY ? 1 : age < 60 * DAY ? 0.8 : age < 90 * DAY ? 0.6 : 0.4;
+        else weight = Math.exp(-age / (45 * DAY));
+      }
+      return { price: item.price, weight };
+    }).sort((a, b) => a.price - b.price);
+    const total = values.reduce((sum, x) => sum + x.weight, 0);
+    let cumulative = 0;
+    for (let i = 0; i < values.length; i++) {
+      cumulative += values[i].weight;
+      if (cumulative > total / 2) return r2(values[i].price);
+      if (Math.abs(cumulative - total / 2) < 1e-10) return r2((values[i].price + (values[i + 1] ? values[i + 1].price : values[i].price)) / 2);
+    }
+    return r2(values[values.length - 1].price);
+  }
+
   // Annonces Vinted / LBC / eBay : uniquement celles qui correspondent (pas de repli sur tout).
   // want = état voulu ('cib' | 'loose' | 'neuf' | null). Renvoie aussi les raisons d'exclusion.
   function strictStats(query, items, want, noGuess) {
@@ -446,7 +480,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME };
+  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -9,7 +9,7 @@
     // on exige un marqueur d'édition ou une plateforme compatible.
     { id: 'platinum', re: /\b(?:platinum hits?|platinum edition|edition platinum|edition platine|platine edition|platine)\b/ },
     { id: 'platinum-platform', re: /\bplatinum\s+(?:ps1|ps2|ps3|xbox)\b$/ },
-    { id: 'essentials', re: /\b(?:essentials edition|edition essentials|edition essentiale|gamme essentials)\b/ },
+    { id: 'essentials', re: /\b(?:essentials edition|edition essentials|edition essentielles?|gamme essentials)\b/ },
     { id: 'essentials-platform', re: /\bessentials\b/ },
     { id: 'goty', re: /\b(?:goty|game of the year)(?: edition)?\b/ },
     { id: 'collector', re: /\bcollectors? edition\b|\bedition collectors?\b|\bcollector edition\b|\bedition collector\b/ },

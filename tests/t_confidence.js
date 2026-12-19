@@ -17,7 +17,7 @@ for (const n of [3, 10, 40, 100]) {
   if (n >= 40) assert.equal(r.parts.volume, 25);
 }
 assert.ok(fixture(40).score > fixture(3).score, '40 annonces cohérentes > 3 annonces');
-const repeated = row('same', 30);
+const repeated = row('same', 30, { url: 'https://www.vinted.fr/items/12345-game' });
 const duplicate = C.calculate('Mario Kart Wii', { vinted: [repeated], lbc: [{ ...repeated }], ebay: [] }, {}, 'cib', 30, NOW);
 assert.equal(duplicate.rawCount, 1); assert.equal(duplicate.comparableCount, 1);
 const unknownPlatform = C.calculate('Mario Kart Wii', { vinted: Array.from({ length: 10 }, (_, i) => row(i, 30, { title: 'Mario Kart Wii complet' })) }, {}, 'cib', 30, NOW);

@@ -169,6 +169,8 @@
   function trackVinted(q, r) {
     if (!r || r.status !== 'ok' || r.cached) return;
     const match = (t) => (isGame(st.q) ? L.gameMatch(st.q, t) > 0 : S.relevance(q, t) >= S.MIN_REL);
+    // Suivi séparé pour les jeux : observation uniquement des réponses Vinted fraîches et réussies.
+    if (isGame(st.q) && VH.gameSold) VH.gameSold.observe(localStorage, q, r, (it) => L.gameMatch(st.q, it.title) > 0, Date.now());
     const key = `vt:${q.toLowerCase()}`, gk = `vg:${q.toLowerCase()}`;
     const prev = store.get(key, null);
     const ids = new Set(r.items.map((i) => String(i.id)));
@@ -264,6 +266,9 @@
     const e = estNow(ok);
     const est = e.est;
     const sold = soldVinted(searchQ());
+    const gameGone = isGame(st.q) && VH.gameSold ? VH.gameSold.list(localStorage, searchQ()) : [];
+    const gameGoneConfirmed = gameGone.filter((item) => item.status === 'probably_removed').length;
+    const gameGoneUnknown = gameGone.length - gameGoneConfirmed;
     const tdy = trend(searchQ(), est);
     if (!st.busy && est != null && isGame(st.q)) VH.cotes.put(st.q, st.pcref, e, ok);
     const outs = {};
@@ -291,6 +296,7 @@
         <div class="tot" style="margin-top:10px">
           ${tr('Annonces Vinted', vin ? vin.med : null, vin ? `${vin.kept} en vente` : '')}
           ${sold ? tr('Ventes Vinted détectées', sold.med, `${sold.n} disparues (vendues ou retirées)`) : ''}
+          ${isGame(st.q) && gameGone.length ? `<div class="p">Annonces absentes : ${gameGoneConfirmed} probablement retirées, ${gameGoneUnknown} à confirmer. Ce signal ne prouve pas une vente et n'entre pas dans le prix.</div>` : ''}
           ${tr('Leboncoin (annonces)', ok.lbc ? ok.lbc.med : null)}
           ${tr('eBay vendu', ok.ebay ? ok.ebay.med : null)}
           ${ok.pricecharting ? tr('PriceCharting', ok.pricecharting.med, L.isAcc(st.q) && st.pcref !== 'neuf' ? 'sans boîte' : { cib: 'complet', loose: 'jeu seul', neuf: 'neuf' }[st.pcref]) : ''}

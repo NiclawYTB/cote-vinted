@@ -1,7 +1,7 @@
 // app — appli « Cote » (Android). Même moteur que l'extension (stats.js, parse.js).
 // Mots-clés : call (pont Java), fetchSrc, run, render, cache, hist, unblock.
 (() => {
-  const S = VH.stats, P = VH.parse, Q = VH.query;
+  const S = VH.stats, P = VH.parse, Q = VH.query, V = VH.vparse;
   // Texte envoyé à chaque site (query.js) : faute de frappe corrigée, mots d'état retirés, en anglais pour PriceCharting.
   const sq = (id, q) => encodeURIComponent(Q.forSource(id, q));
   const SOURCES = [
@@ -118,7 +118,8 @@
       else {
         let j = null;
         try { j = JSON.parse(r.body); } catch (_) {}
-        const items = j ? P.vinted(j, 'https://www.vinted.fr') : [];
+        const dates = j && V ? new Map(V.listItems(j).map((item) => [String(item.id), item.at])) : new Map();
+        const items = j ? P.vinted(j, 'https://www.vinted.fr').map((item) => ({ ...item, at: dates.get(String(item.id)) ?? null })) : [];
         res = j ? { status: items.length ? 'ok' : 'empty', items, url: site } : { status: 'blocked', url: site, why: 'réponse inattendue' };
       }
     } else {

@@ -19,13 +19,25 @@
     return (th.find((t) => want.test(t.type || '')) || {}).url || (big && p.full_size_url) || p.url || (th[0] || {}).url || null;
   };
 
-  // Date de mise en ligne (ms) : celle de la 1re photo (photo.high_resolution.timestamp, en secondes), sinon created_at.
-  // Sert à l'estimateur : une annonce ancienne encore en vente a un prix qui ne part pas.
-  const when = (it) => {
-    const p = it.photo || (it.photos && it.photos[0]) || {};
-    const v = (p.high_resolution && p.high_resolution.timestamp) ?? it.created_at_ts ?? it.created_at ?? null;
-    const n = typeof v === 'string' && !/^\d+$/.test(v) ? Date.parse(v) : Number(v);
-    return Number.isFinite(n) && n > 0 ? (n < 1e12 ? n * 1000 : n) : null;
+  // Dates Vinted : timestamp photo (secondes), created_at_ts (secondes ou ms) ou created_at (ISO / numérique).
+  // Les dates invalides, antérieures à 2000 ou futures de plus de 5 minutes sont ignorées.
+  const timestampMs = (value, now = Date.now()) => {
+    if (value == null || value === '') return null;
+    const n = typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim()) ? Date.parse(value) : Number(value);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    const ms = n < 1e12 ? n * 1000 : n;
+    return ms >= 946684800000 && ms <= now + 5 * 60000 ? ms : null;
+  };
+  const when = (it, now = Date.now()) => {
+    if (!it || typeof it !== 'object') return null;
+    const photos = [it.photo, ...(Array.isArray(it.photos) ? it.photos : [])].filter(Boolean);
+    const candidates = photos.flatMap((photo) => [(photo.high_resolution || {}).timestamp, photo.timestamp])
+      .concat([it.created_at_ts, it.created_at]);
+    for (const value of candidates) {
+      const ms = timestampMs(value, now);
+      if (ms != null) return ms;
+    }
+    return null;
   };
 
   // Liste de résultats (catalogue).
@@ -91,7 +103,7 @@
       user: u.login || '', rating: num(u.feedback_reputation) != null ? r2(num(u.feedback_reputation) * 5) : null,
       reviews: Number.isFinite(u.feedback_count) ? u.feedback_count : null,
       city: u.city || '', url: abs(it.url || (it.id ? `/items/${it.id}` : null)),
-      at: it.created_at_ts ? new Date(it.created_at_ts).getTime() || null : null,
+      at: when(it),
     };
   }
 
@@ -138,7 +150,7 @@
       .replace(/[|•·\-–—_/()[\]!]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  const api = { num, buyerFee, listItems, itemDetail, itemFromHtml, total, cleanTitle, findShipping };
+  const api = { num, buyerFee, listItems, itemDetail, itemFromHtml, total, cleanTitle, findShipping, when, timestampMs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).vparse = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

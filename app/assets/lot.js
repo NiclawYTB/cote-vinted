@@ -156,8 +156,8 @@
   // Classification détaillée indépendante des 3 catégories historiques utilisées par l'estimateur.
   // « vendu seul » signifie vendu à l'unité : cela ne prouve PAS l'absence de boîte.
   const NEUF = /\\b(blister|scelle|scellee|sous film|jamais ouvert|sealed|factory sealed|sigillato|precintado|versiegelt|geseald|selado|zafoliowana)\\b/;
-  const BOX_EMPTY = /\\b(boite vide|boitier vide|empty box|empty case|just the box|sin juego)\\b/;
-  const BOX_ONLY = /\\b(boite seule|boitier seul|boite uniquement|boitier uniquement|box only|case only|box without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sans jeu)\\b/;
+  const BOX_EMPTY = /\\b(boite vide|boitier vide|caja vacia|empty box|empty case|just the box)\\b/;
+  const BOX_ONLY = /\\b(boite seule|boitier seul|boite uniquement|boitier uniquement|caja sola|box only|case only|box alone|case alone|box without game|case without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sin juego|sans jeu|nur hulle)\\b/;
   const DAMAGE = /\\b(casse|cassee|casses|broken|damaged|faulty|defectueux|defectueuse|hs|hors service|ne fonctionne pas|does not work|not working|for parts|pour pieces|a reparer|to repair)\\b/;
   const INCOMPLETE = /\\b(incomplet|incomplete|missing parts|pieces manquantes|manque (la )?(boite|notice|cartouche|disque)|sans (la )?(notice|manuel)|no manual|without manual|manual missing)\\b/;
   const LOOSE = /\\b(jeu seul|cartouche seule|cartouche seul|disque seul|cd seul|dvd seul|game only|loose game|cart only|cartridge only|disc only|loose cart|sans boite|sans boitier|sans jaquette|sans notice ni boite|en vrac|no box|no case|without box|without case|unboxed|solo cartuccia|solo gioco|solo disco|solo cd|senza scatola|senza custodia|sciolto|solo cartucho|solo juego|sin caja|sin caratula|suelto|nur modul|nur spiel|nur cartridge|nur disc|nur cd|ohne ovp|ohne hulle|ohne verpackung|alleen cartridge|alleen spel|alleen disc|zonder doos|zonder hoes|apenas cartucho|sem caixa|sam kartridz|bez pudelka)\\b/;
@@ -167,7 +167,7 @@
   const SUPPORT = /\\b(cartouche|cartridge|cartuccia|cartucho|modul|kartridz|cd|disque|disc|disco|dvd|game card|carte de jeu)\\b/;
   const BOX = /\\b(boite|boitier|notice|complet|complete|completo|komplett|compleet|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\\b/;
   const CIB = /\\b(complet|complete|completo|completa|komplett|compleet|cib|boxed|in box|avec notice|boite et notice|boite notice|en boite|con scatola|con caja|mit ovp|in ovp|met doos|com caixa|with manual|with booklet|complete in box)\\b/;
-  const NO_MANUAL = /\\b(complet sans notice|complet sans manuel|boite sans notice|boite sans manuel|complete without manual|without manual|no manual|manual not included|sans notice)\\b/;
+  const NO_MANUAL = /\\b(complet sans notice|complet sans manuel|boite sans notice|boite sans manuel|complete without notice|complete without manual|complete no manual|without manual|no manual|manual not included|sans notice)\\b/;
   const WITH_MANUAL = /\\b(boite et notice|boite notice|avec notice|avec manuel|with manual|with booklet|complete in box|cib)\\b/;
   const NOT_COND = /\\b(boite de pandore|saga complete|complete saga|edition complete|complete edition|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule)\\b/g;
   function classifyCondition(title, status) {

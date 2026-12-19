@@ -1,0 +1,11 @@
+# Clés de signature : ne jamais publier
+*.pem
+*.der
+*.p12
+*.jks
+*.keystore
+key/
+# Fichiers générés
+*.apk
+*.orig
+node_modules/

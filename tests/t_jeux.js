@@ -30,6 +30,8 @@ test(L.condOf('Mario Kart 8 Deluxe boîte vide Switch') === null, 'boîte vide :
 test(L.condOf('Mario Kart 8 Deluxe cartouche seule Switch') === 'loose', 'cartouche seule classée jeu seul');
 test(L.condOf('Mario Kart 8 Deluxe complet boîte et notice Switch') === 'cib', 'boîte + notice classées complètes');
 test(L.condOf('Mario Kart 8 Deluxe boîte seule Switch') === null, 'boîte seule : état laissé indéterminé');
+const boxOnlyAsComplete = L.strictStats('Mario Kart 8 Deluxe Switch', [item('Mario Kart 8 Deluxe boîte seule Switch', 8)], 'cib');
+test(boxOnlyAsComplete.n === 1, 'boîte seule actuellement acceptée dans la cote complète faute de signal d’exclusion');
 test(L.condOf('Mario Kart 8 Deluxe Switch', 'Neuf avec étiquette') === 'neuf', 'statut neuf scellé reconnu');
 
 // 3. Prix aberrants : vérifier les prix réellement retenus par strictStats.

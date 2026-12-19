@@ -165,11 +165,11 @@
   const DISC = /\b(disque seul|cd seul|dvd seul|disc only|loose disc|solo disco|solo cd|nur disc|nur cd|nur die cd|alleen disc)\b/;
   const GAME_ONLY = /\b(jeu seul|game only|loose game|solo gioco|solo juego|nur spiel|alleen spel|apenas o jogo)\b/;
   const SUPPORT = /\b(cartouche|cartridge|cartuccia|cartucho|modul|kartridz|cd|disque|disc|disco|dvd|game card|carte de jeu)\b/;
-  const BOX = /\b(boite|boitier|notice|complet|complete|completo|komplett|compleet|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\b/;
+  const BOX = /\b(boite|boitier|notice|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\b/;
   const CIB = /\b(complet|complete|completo|completa|komplett|compleet|cib|boxed|in box|avec notice|boite et notice|boite notice|en boite|con scatola|con caja|mit ovp|in ovp|met doos|com caixa|with manual|with booklet|complete in box)\b/;
   const NO_MANUAL = /\b(complet sans notice|complet sans manuel|boite sans notice|boite sans manuel|complete without notice|complete without manual|complete no manual|without manual|no manual|manual not included|sans notice)\b/;
   const WITH_MANUAL = /\b(boite et notice|boite notice|avec notice|avec manuel|with manual|with booklet|complete in box|cib)\b/;
-  const NOT_COND = /\b(boite de pandore|saga complete|complete saga|edition complete|complete edition|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule)\b/g;
+  const NOT_COND = /\b(boite de pandore|saga complete|complete saga|edition complete|complete edition|broken sword|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule)\b/g;
   function classifyCondition(title, status) {
     const raw = ' ' + fold(title).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').replace(NOT_COND, ' ') + ' ';
     const st = fold(status || '');

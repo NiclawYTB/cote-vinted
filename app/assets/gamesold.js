@@ -20,7 +20,10 @@
     // Sans identifiants exploitables, on ne peut pas savoir si l'ancienne annonce est encore dans la fenêtre.
     if (!numericIds.length) return previous.gone || [];
     const minId = Math.min(...numericIds);
-    const nextGone = (previous.gone || []).filter((item) => now - item.at <= MAX_AGE && !ids.has(String(item.id)));
+    const nextGone = (previous.gone || []).filter((item) => now - item.lastSeenMissingAt <= MAX_AGE && !ids.has(String(item.id))).map((item) => {
+      if (previous.at && now - item.lastSeenMissingAt >= 20 * 60000) return { ...item, misses: (item.misses || 1) + 1, lastSeenMissingAt: now };
+      return item;
+    });
     if (previous.at && now - previous.at >= 20 * 60000) {
       for (const [id, old] of Object.entries(previous.items || {})) {
         if (ids.has(id) || !Number.isFinite(Number(id)) || Number(id) < minId) continue;
@@ -43,9 +46,7 @@
       current[String(item.id)] = { price: item.price, title: String(item.title || '').slice(0, 100), rank };
     });
     const gone = nextGone.filter((item) => !ids.has(String(item.id))).slice(-MAX_GONE);
-    const priorKeys = Object.keys(previous.items || {});
-    const merged = { ...previous.items, ...current };
-    const tracked = Object.entries(merged).sort((a, b) => (a[1].rank || 0) - (b[1].rank || 0)).slice(0, MAX_ITEMS);
+    const tracked = Object.entries(current).sort((a, b) => (a[1].rank || 0) - (b[1].rank || 0)).slice(0, MAX_ITEMS);
     data.q[key] = { at: now, items: Object.fromEntries(tracked), gone };
     for (const [q, value] of Object.entries(data.q)) if (!value || now - (value.at || 0) > MAX_AGE) delete data.q[q];
     let queries = Object.keys(data.q).sort((a, b) => data.q[b].at - data.q[a].at);

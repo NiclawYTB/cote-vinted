@@ -114,7 +114,41 @@
     return Number.isFinite(v) && v > 0 ? v : null;
   }
 
-  const api = { fold, tokens, normQuery, relevance, stats, sourceStats, pcStats, cote, verdict, money, WEIGHT, MIN_REL };
+
+  // Moteur statistique des annonces déjà jugées comparables par le moteur métier.
+  // Les valeurs atypiques sont signalées, jamais supprimées : l'identité et l'état sont contrôlés en amont.
+  const mean = (a) => a.reduce((sum, v) => sum + v, 0) / a.length;
+  function robustStats(prices) {
+    const values = (prices || []).filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => a - b);
+    if (values.length < 3) return null;
+    const median = qt(values, 0.5), q1 = qt(values, 0.25), q3 = qt(values, 0.75);
+    const iqr = q3 - q1, avg = mean(values);
+    const scale = Math.max(iqr, median * 0.08, 0.01);
+    const weights = values.map((p) => 1 / (1 + Math.pow((p - median) / scale, 2)));
+    const weighted = values.reduce((sum, p, i) => sum + p * weights[i], 0) / weights.reduce((sum, w) => sum + w, 0);
+    const cv = avg ? Math.sqrt(mean(values.map((p) => Math.pow(p - avg, 2))) / values.length) / avg : 0;
+    const spread = median ? iqr / median : 0;
+    // Moyenne si le marché est homogène ; pondérée si la dispersion reste modérée ; médiane sinon.
+    const method = cv <= 0.12 && spread <= 0.2 ? 'mean' : cv <= 0.3 && spread <= 0.55 ? 'weighted' : 'median';
+    const fences = { low: q1 - 1.5 * iqr, high: q3 + 1.5 * iqr };
+    const outliers = values.filter((p) => p < fences.low || p > fences.high);
+    const min = values[0], max = values[values.length - 1];
+    const bins = Array.from({ length: 5 }, (_, i) => ({ from: r2(min + (max - min) * i / 5), to: r2(i === 4 ? max : min + (max - min) * (i + 1) / 5), count: 0 }));
+    for (const p of values) {
+      const index = max === min ? 0 : Math.min(4, Math.floor((p - min) / (max - min) * 5));
+      bins[index].count++;
+    }
+    const selected = method === 'mean' ? avg : method === 'weighted' ? weighted : median;
+    return {
+      med: r2(selected), q1: r2(q1), q3: r2(q3), n: values.length,
+      method, methods: { mean: r2(avg), median: r2(median), weighted: r2(weighted) },
+      dispersion: { iqr: r2(iqr), cv: r2(cv), ratio: r2(spread) },
+      outliers: { count: outliers.length, values: outliers.map(r2), low: r2(fences.low), high: r2(fences.high) },
+      distribution: bins
+    };
+  }
+
+  const api = { fold, tokens, normQuery, relevance, stats, robustStats, sourceStats, pcStats, cote, verdict, money, WEIGHT, MIN_REL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).stats = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

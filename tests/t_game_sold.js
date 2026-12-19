@@ -18,7 +18,7 @@ let gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [it
 ok(gone.length === 2 && gone.every((x) => x.status === 'unknown'), 'première absence : statut inconnu, jamais vendu confirmé');
 gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(130), item(120), item(100), item(95)] }, keep, start + 60 * 60000);
 ok(gone.length === 2 && gone.every((x) => x.status === 'probably_removed'), 'deux absences consécutives : probablement retirée');
-gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(110), item(120), item(100), item(130), item(95)] }, keep, start + 90 * 60000);
+gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(110), item(105), item(120), item(100), item(130), item(95)] }, keep, start + 90 * 60000);
 ok(gone.length === 0, 'annonce revenue : signal effacé');
 gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'error', items: [] }, keep, start + 120 * 60000);
 ok(gone.length === 0, 'erreur réseau : aucune disparition déduite');
@@ -26,13 +26,13 @@ gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'empty', items: [] }
 ok(gone.length === 0, 'résultat vide : aucune disparition déduite');
 gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', cached: true, items: [item(120)] }, keep, start + 180 * 60000);
 ok(gone.length === 0, 'résultat en cache : aucune observation');
-tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(140), item(135), item(130)] }, keep, start + 210 * 60000);
-gone = tracker.observe(storage, 'Mario Kart Wii', { status: 'ok', items: [item(150), item(145)] }, keep, start + 220 * 60000);
+tracker.observe(storage, 'Absence rapide', { status: 'ok', items: [item(140), item(135), item(130)] }, keep, start + 210 * 60000);
+gone = tracker.observe(storage, 'Absence rapide', { status: 'ok', items: [item(150), item(145)] }, keep, start + 220 * 60000);
 ok(gone.length === 0, 'absence trop rapprochée : non comptée');
 // Vérifie explicitement la conversion des identifiants numériques et le traitement des identifiants textuels.
-tracker.observe(storage, 'IDs mixtes', { status: 'ok', items: [item(210), item('listing-alpha')] }, keep, start);
+tracker.observe(storage, 'IDs mixtes', { status: 'ok', items: [item(230), item('listing-alpha')] }, keep, start);
 const mixed = tracker.observe(storage, 'IDs mixtes', { status: 'ok', items: [item(220), item('listing-beta')] }, keep, start + 30 * 60000);
-ok(mixed.length === 1 && mixed[0].id === 210 && typeof mixed[0].id === 'number', 'identifiant numérique : conservé comme nombre dans le signal');
+ok(mixed.length === 1 && mixed[0].id === 230 && typeof mixed[0].id === 'number', 'identifiant numérique : conservé comme nombre dans le signal');
 ok(!mixed.some((x) => String(x.id).startsWith('listing-')), 'identifiant textuel : jamais converti en nombre ni signalé comme retiré');
 ok(tracker.key === 'gs:seen', 'nouvelle clé dédiée');
 ok(values.get('vt:mario kart wii') === JSON.stringify({ at: 1, items: { 77: { p: 20, t: 'Mario Kart Wii' } } }) && values.get('vg:mario kart wii') === JSON.stringify([{ id: '76', p: 18, at: 2 }]), 'clés vt: et vg: strictement inchangées');

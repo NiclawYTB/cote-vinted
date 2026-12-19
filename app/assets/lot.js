@@ -4,6 +4,7 @@
   const S = typeof module !== 'undefined' && module.exports ? require('./stats.js') : root.VH.stats;
   // Langues, fautes de frappe, abréviations, suites numérotées, produits dérivés : voir query.js.
   const Q = typeof module !== 'undefined' && module.exports ? require('./query.js') : root.VH.query;
+  const E = typeof module !== 'undefined' && module.exports ? require('./editions.js') : root.VH.editions;
   const fold = S.fold;
 
   // Plateformes : expressions → code canonique (ordre = plus long d'abord).
@@ -102,6 +103,8 @@
     if (!qn.length) return { score: 0, why: 'autre jeu' };
     const tp = platformOf(title);
     if (qp.length && tp.length && !tp.some((p) => qp.includes(p))) return { score: 0, why: 'autre console' };
+    const edition = E.compare(query, title, platformOf);
+    if (!edition.ok) return { score: 0, why: edition.why };
     if (isAcc(query)) return accWhy(qc, ct, nameToks(query), new Set(toks(title)), tp);
     const junk = ct.match(JUNK);
     if (junk && !qc.includes(junk[1])) return { score: 0, why: /^lots?$/.test(junk[1]) ? 'lot' : 'accessoire / console' };

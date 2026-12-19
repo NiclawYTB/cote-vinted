@@ -29,9 +29,11 @@ test(L.gameMatch('Pokémon Noir DS', 'Pokémon Noire DS') > 0, 'Pokémon Noir / 
 test(L.condOf('Mario Kart 8 Deluxe boîte vide Switch') === null, 'boîte vide : état non déduit du titre');
 test(L.condOf('Mario Kart 8 Deluxe cartouche seule Switch') === 'loose', 'cartouche seule classée jeu seul');
 test(L.condOf('Mario Kart 8 Deluxe complet boîte et notice Switch') === 'cib', 'boîte + notice classées complètes');
-test(L.condOf('Mario Kart 8 Deluxe boîte seule Switch') === null, 'boîte seule : état laissé indéterminé');
+test(L.condOf('Mario Kart 8 Deluxe boîte seule Switch') === 'loose', 'boîte seule : étiquetée « jeu seul » par condOf (sans effet sur le prix, voir ci-dessous)');
 const boxOnlyAsComplete = L.strictStats('Mario Kart 8 Deluxe Switch', [item('Mario Kart 8 Deluxe boîte seule Switch', 8)], 'cib');
-test(boxOnlyAsComplete.n === 1, 'boîte seule actuellement acceptée dans la cote complète faute de signal d’exclusion');
+test(boxOnlyAsComplete.n === 0 && boxOnlyAsComplete.out['boîte seule'] === 1, 'boîte seule écartée du calcul (motif « boîte seule »)');
+const boxOnlyAsLoose = L.strictStats('Mario Kart 8 Deluxe Switch', [item('Mario Kart 8 Deluxe boîte seule Switch', 8)], 'loose');
+test(boxOnlyAsLoose.n === 0, 'boîte seule écartée aussi de la cote jeu seul');
 test(L.condOf('Mario Kart 8 Deluxe Switch', 'Neuf avec étiquette') === 'neuf', 'statut neuf scellé reconnu');
 
 // 3. Prix aberrants : vérifier les prix réellement retenus par strictStats.
@@ -94,7 +96,8 @@ global.localStorage = {
   key(index) { return [...storage.keys()][index] ?? null; },
 };
 global.VH = { lot: L };
-const C = require(path.join(__dirname, '../app/assets/cotes.js'));
+require(path.join(__dirname, '../app/assets/cotes.js'));
+const C = global.VH.cotes; // cotes.js s'enregistre dans VH, sans module.exports
 const snapshot = () => [...storage.entries()]
   .filter(([key]) => protectedExact.includes(key) || protectedPrefixes.some((prefix) => key.startsWith(prefix)))
   .sort(([a], [b]) => a.localeCompare(b));

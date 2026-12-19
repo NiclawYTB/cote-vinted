@@ -275,7 +275,7 @@
     const typoTxt = typo.length ? `<div class="hint">Recherché sur les sites : « ${esc(Q.forSource('vinted', searchQ()))} » (orthographe corrigée).</div>` : '';
     const confCls = { 'élevée': 'affaire', moyenne: 'ok', faible: 'cher' }[e.conf];
     const historyReady = SOURCES.every((src) => !st.res[src.id] || st.res[src.id].status !== 'loading');
-    const historyCount = Object.values(ok).reduce((n, s) => n + (s ? Number(s.kept ?? s.n ?? 0) : 0), 0);
+    const historyCount = GH.listingCount(ok);
     if (isGame(st.q) && !st.busy && historyReady && est != null && historyCount > 0)
       GH.record(localStorage, st.q, st.pcref, { price: est, count: historyCount, confidence: e.conf });
     const vin = ok.vinted;

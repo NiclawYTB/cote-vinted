@@ -10,6 +10,9 @@ ok(H.get(storage,'Mario Kart 8 Deluxe Switch','loose',90,now).length===0,'états
 ok(H.get(storage,'Mario Kart 8 Deluxe Switch','cib',7,now).length===1,'filtre 7 jours');
 ok(H.get(storage,'Mario Kart 8 Deluxe Switch','cib',30,now).length===2,'filtre 30 jours');
 ok(H.get(storage,'Mario Kart 8 Deluxe Switch','cib',90,now).length===2,'filtre 90 jours');
+ok(H.listingCount({vinted:{kept:5},lbc:{n:2},ebay:{kept:3},pricecharting:{kept:1},micromania:{n:10}})===10,'compte uniquement les annonces Vinted, Leboncoin et eBay');
+const seven=H.render(storage,'Mario Kart 8 Deluxe Switch','cib',7,now);
+ok(/Précédent : 35/.test(seven),'prix précédent conservé même hors de la période du graphique');
 const d=H.delta(points[0],points[1],'price');ok(d.value===4&&d.pct===11.4,'variation euros et pourcentage');
 const html=H.render(storage,'Mario Kart 8 Deluxe Switch','cib',90,now);
 ok(/Prix estimé/.test(html)&&/Annonces exploitables/.test(html)&&/Fiabilité de la cote/.test(html),'trois métriques séparées');
@@ -17,4 +20,8 @@ ok(/data-gh-days="7"/.test(html)&&/data-gh-days="30"/.test(html)&&/data-gh-days=
 ok(/Précédent :/.test(html)&&/11,4 %/.test(html),'prix précédent et variation affichés');
 legacy.forEach(k=>ok(JSON.parse(storage.getItem(k)).untouched,'clé historique préservée '+k));
 ok(!H.record(storage,'Mario Kart 8 Deluxe Switch','cib',{price:null,count:1},now),'relevé invalide ignoré');
+for(let i=0;i<105;i++)H.record(storage,'Retention Test Switch','cib',{price:10+i,count:3,confidence:'faible'},now-(104-i)*DAY);
+ok(H.get(storage,'Retention Test Switch','cib',180,now).length===100,'limite de 100 relevés par jeu/état');
+for(let i=0;i<151;i++)H.record(storage,'Jeu '+i+' Switch','cib',{price:10,count:3,confidence:'moyenne'},now);
+ok(Object.keys(H.load(storage).games).length<=150,'limite de 150 jeux/états');
 console.log('tout est bon');

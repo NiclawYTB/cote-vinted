@@ -1,0 +1,23 @@
+// Tests des exclusions personnalisées : correspondance prudente, jeux différents et désactivation.
+const X = require('../app/assets/exclusions.js');
+let fails = 0;
+const ok = (condition, message) => { if (!condition) { fails++; console.log('ÉCHEC', message); } else console.log('ok  ', message); };
+const mario = [{title:'Mario Kart 8 Deluxe boîte vide'},{title:'Mario Kart 8 Deluxe complet avec notice'},{title:'Mario Kart 8 Deluxe cassée'},{title:'Mario Kart 8 Deluxe import anglais'},{title:'Mario Kart 8 Deluxe avec boîte'},{title:'Mario Kart 8 Deluxe incomplet'}];
+const before = X.filter(mario, '', true), after = X.filter(mario, 'boîte vide, cassé, incomplet, import, sans notice', true);
+ok(before.items.length === 6 && before.removed === 0, 'sans mot exclu, toutes les annonces sont conservées');
+ok(after.removed === 4 && after.items.length === 2, 'Mario Kart 8 : quatre annonces indésirables retirées');
+ok(after.items.some(x => /complet avec notice/.test(x.title)), 'annonce complète avec notice conservée');
+ok(after.items.some(x => /avec boîte$/.test(x.title)), 'annonce avec boîte conservée');
+const pokemon = [{title:'Pokémon Platine DS complet'},{title:'Pokémon Platine DS sans notice'},{title:'Pokémon Platine DS import japonais'},{title:'Pokémon Platine DS boîte et notice'}];
+const p = X.filter(pokemon, 'sans notice, import', true);
+ok(p.removed === 2 && p.items.length === 2, 'Pokémon Platine : filtrage indépendant du jeu recherché');
+const zelda = [{title:'Zelda Breath of the Wild Switch'},{title:'Zelda BOTW Switch cassé écran'},{title:'Zelda Breath of the Wild édition import'}];
+const z = X.filter(zelda, 'cassé, import', true);
+ok(z.removed === 2 && z.items.length === 1, 'Zelda : états cassé et import écartés');
+const disabled = X.filter(mario, 'boîte vide, cassé, incomplet, import, sans notice', false);
+ok(disabled.removed === 0 && disabled.items.length === mario.length, 'désactivation : résultat strictement identique aux annonces initiales');
+ok(X.matches('Jeu cassée', ['casse']), 'préfixe reconnu malgré la terminaison féminine');
+ok(!X.matches('Mario Kart 8 Deluxe avec boîte', ['boîte vide']), 'expression complète : pas de faux positif « boîte »');
+ok(!X.matches('Importante collection Mario Kart', ['import']), 'pas de correspondance au milieu d’un mot');
+console.log(fails ? fails + ' échec(s)' : 'tout est bon');
+process.exit(fails ? 1 : 0);

@@ -214,7 +214,7 @@
       const m = matchWhy(query, i.title, i);
       const detail = classifyCondition(i.title, i.cond);
       const c = condOf(i.title, i.cond);
-      const why = m.why || (CONDITION_REJECT[detail] || null) || ((acc ? (want === 'neuf' ? c === 'neuf' : c !== 'neuf') : condOk(want, c)) ? null : 'autre état');
+      const why = CONDITION_REJECT[detail] || m.why || ((acc ? (want === 'neuf' ? c === 'neuf' : c !== 'neuf') : condOk(want, c)) ? null : 'autre état');
       if (why) { out[why] = (out[why] || 0) + 1; if (why === 'autre épisode') seq.push(i.title); }
       else good.push({ ...i, rel: m.score, c });
     }

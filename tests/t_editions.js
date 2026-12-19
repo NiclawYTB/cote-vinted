@@ -1,45 +1,84 @@
 const assert = require('node:assert/strict');
 const E = require('../app/assets/editions.js');
 const lot = require('../app/assets/lot.js');
-const platformOf = (s) => {
-  const t = E.fold(s);
-  return [
-    [/\b(?:switch|nintendo switch)\b/, 'switch'],
-    [/\b(?:ds|nintendo ds)\b/, 'ds'],
-    [/\b(?:3ds|nintendo 3ds)\b/, '3ds'],
-    [/\bwii\b/, 'wii'],
-    [/\b(?:ps2|playstation 2)\b/, 'ps2'],
-    [/\b(?:ps3|playstation 3)\b/, 'ps3'],
-    [/\b(?:ps4|playstation 4)\b/, 'ps4'],
-    [/\bxbox\b/, 'xbox']
-  ].filter(([re]) => re.test(t)).map(([, id]) => id);
-};
+const platformOf = lot.platformOf;
 const same = (q, t) => E.compare(q, t, platformOf);
+const edition = (s) => E.classify(s, platformOf).edition;
+
+// Compatibilité générale et faux positifs de titres.
 assert.equal(same('Mario Kart 8 Deluxe Switch', 'Mario Kart 8 Deluxe Nintendo Switch').ok, true);
 assert.equal(same('The Ultimate Spider-Man PS2', 'Ultimate Spider-Man PS2').ok, true);
 assert.equal(same('The Collection DS', 'The Collection DS').ok, true);
-assert.equal(same('The Legend of Zelda Collector Edition DS', 'Zelda DS').why, 'édition non confirmée');
-assert.equal(same('Zelda DS', 'Zelda Collector Edition DS').why, 'autre édition');
+assert.equal(edition('The Ultimate Spider-Man'), 'standard');
+assert.equal(edition('The Collection'), 'standard');
+assert.equal(edition('Zelda Edition Deluxe'), 'standard');
+
+// Platinum : marqueur de réédition anglais et français.
+assert.equal(edition('Zelda Platinum PS2'), 'platinum');
+assert.equal(edition('Zelda Platinum Hits Xbox'), 'platinum');
+assert.equal(edition('Zelda Platinum Edition PS2'), 'platinum');
+assert.equal(edition('Zelda édition platine PS2'), 'platinum');
+assert.equal(edition('Zelda édition platinum PS2'), 'platinum');
 assert.equal(same('Zelda Platinum PS2', 'Zelda PS2').why, 'édition non confirmée');
-assert.equal(E.classify('Pokémon Platinum DS').edition, 'standard');
+assert.equal(same('Zelda PS2', 'Zelda Platinum PS2').why, 'autre édition');
+
+// Pokémon Platinum est un titre de jeu, pas une édition Platinum.
+assert.equal(edition('Pokémon Platinum DS'), 'standard');
+assert.equal(edition('Pokemon Platinum Nintendo DS'), 'standard');
 assert.equal(same('Pokémon Platinum DS', 'Pokémon Platinum Nintendo DS').ok, true);
-assert.equal(same('Zelda Nintendo Selects Wii', 'Zelda Wii').why, 'édition non confirmée');
-assert.equal(same('Zelda Essentials PS3', 'Zelda Essentials PS3').ok, true);
-assert.equal(same('Zelda GOTY PS3', 'Zelda Game of the Year Edition PS3').ok, true);
+assert.equal(edition('Pokémon Platinum PS2'), 'standard');
+
+// Essentials : reconnu uniquement avec un contexte d'édition explicite.
+assert.equal(edition('Ratchet & Clank Essentials PS3'), 'essentials');
+assert.equal(edition('Ratchet & Clank Essentials PSP'), 'essentials');
+assert.equal(edition('Ratchet & Clank Essentials Edition PS3'), 'essentials');
+assert.equal(edition('Ratchet & Clank édition Essentials PS3'), 'essentials');
+assert.equal(edition('Ratchet & Clank édition essentielle PS3'), 'essentials');
+assert.equal(edition('The Essentials of Gaming PS3'), 'standard');
+assert.equal(edition('Essentials of Liberty City Stories PSP'), 'standard');
+assert.equal(edition('Astuces et essentials pour jouer PS3'), 'standard');
+assert.equal(edition('Zelda Essentials Switch'), 'standard');
+assert.equal(edition('Zelda Essentials'), 'standard');
+
+// Bundle : uniquement les mentions explicites d'un bundle console/édition.
+assert.equal(edition('Nintendo Switch Console Bundle'), 'bundle');
+assert.equal(edition('Zelda Bundle Edition Switch'), 'bundle');
+assert.equal(edition('Zelda édition bundle Switch'), 'bundle');
+assert.equal(edition('Pack console Nintendo Switch avec Mario Kart'), 'bundle');
+assert.equal(edition('Lot de 3 jeux PS2'), 'standard');
+assert.equal(edition('Lot de jeux Nintendo DS'), 'standard');
+assert.equal(edition('Pack de 4 jeux PS3'), 'standard');
+assert.equal(edition('Bundle de 3 games Xbox'), 'standard');
+assert.equal(edition('3 jeux Nintendo Switch'), 'standard');
+assert.equal(E.classify('Lot de 3 jeux PS2', platformOf).multiGameLot, true);
+assert.equal(E.classify('Bundle de 4 games Xbox', platformOf).multiGameLot, true);
+
+// Autres marqueurs anglais/français.
+assert.equal(edition('Zelda Nintendo Selects Wii'), 'nintendo-selects');
+assert.equal(edition('Zelda GOTY PS3'), 'goty');
+assert.equal(edition('Zelda Game of the Year Edition PS3'), 'goty');
+assert.equal(edition('Zelda Collector Edition DS'), 'collector');
+assert.equal(edition('Zelda édition collector DS'), 'collector');
+assert.equal(edition('Zelda Limited Edition Switch'), 'limited');
+assert.equal(edition('Zelda édition limitée Switch'), 'limited');
+assert.equal(edition('Zelda Special Edition Switch'), 'special');
+assert.equal(edition('Zelda édition spéciale Switch'), 'special');
+assert.equal(edition('Zelda Standard Edition DS'), 'standard');
+
+// Les éditions différentes, plateformes et régions restent séparées.
+assert.equal(same('Zelda DS', 'Zelda Collector Edition DS').why, 'autre édition');
 assert.equal(same('Zelda Limited Edition Switch', 'Zelda Special Edition Switch').why, 'autre édition');
-assert.equal(same('Zelda Bundle Switch', 'Zelda Switch').why, 'édition non confirmée');
 assert.equal(same('Zelda Japan DS', 'Zelda USA DS').why, 'autre région');
 assert.equal(same('Zelda PAL DS', 'Zelda Japan DS').why, 'autre région');
-assert.equal(E.classify('Zelda Standard Edition DS').edition, 'standard');
 assert.equal(same('Zelda PS2', 'Zelda PS3').why, 'autre console');
 assert.equal(same('Zelda DS', 'Zelda 3DS').why, 'autre console');
 assert.equal(same('Mario Kart Switch', 'Mario Kart Wii').why, 'autre console');
-assert.equal(same('Zelda PS2', 'Zelda PS3').why, 'autre console');
+
+// Les annonces contradictoires sont refusées.
+assert.equal(E.classify('Zelda Collector Edition / Limited Edition', platformOf).ambiguous, true);
+assert.equal(E.classify('Zelda NTSC DS', platformOf).ambiguous, true);
+
+// Vérifie le branchement réel du filtre, sans réécrire les autres fonctions de lot.js.
 assert.equal(lot.matchWhy('Zelda DS', 'Zelda Collector Edition DS').why, 'autre édition');
 assert.equal(lot.matchWhy('Zelda DS', 'Zelda DS').score > 0, true);
-assert.equal(E.classify('Zelda Collector Edition / Limited Edition').ambiguous, true);
-assert.equal(E.classify('Zelda NTSC DS').ambiguous, true);
-assert.equal(E.classify('The Ultimate Spider-Man').edition, 'standard');
-assert.equal(E.classify('The Collection').edition, 'standard');
-assert.equal(E.classify('Zelda Edition Deluxe').edition, 'standard');
-console.log('tout est bon');
+console.log('t_editions: tout est bon');

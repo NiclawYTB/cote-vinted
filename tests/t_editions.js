@@ -3,14 +3,14 @@ const E = require('../app/assets/editions.js');
 const platformOf = (s) => {
   const t = E.fold(s);
   return [
-    [/\\b(?:switch|nintendo switch)\\b/, 'switch'],
-    [/\\b(?:ds|nintendo ds)\\b/, 'ds'],
-    [/\\b(?:3ds|nintendo 3ds)\\b/, '3ds'],
-    [/\\b(?:wii)\\b/, 'wii'],
-    [/\\b(?:ps2|playstation 2)\\b/, 'ps2'],
-    [/\\b(?:ps3|playstation 3)\\b/, 'ps3'],
-    [/\\b(?:ps4|playstation 4)\\b/, 'ps4'],
-    [/\\b(?:xbox)\\b/, 'xbox']
+    [/\b(?:switch|nintendo switch)\b/, 'switch'],
+    [/\b(?:ds|nintendo ds)\b/, 'ds'],
+    [/\b(?:3ds|nintendo 3ds)\b/, '3ds'],
+    [/\bwii\b/, 'wii'],
+    [/\b(?:ps2|playstation 2)\b/, 'ps2'],
+    [/\b(?:ps3|playstation 3)\b/, 'ps3'],
+    [/\b(?:ps4|playstation 4)\b/, 'ps4'],
+    [/\bxbox\b/, 'xbox']
   ].filter(([re]) => re.test(t)).map(([, id]) => id);
 };
 const same = (q, t) => E.compare(q, t, platformOf);

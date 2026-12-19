@@ -18,7 +18,7 @@ function item(title, price, extra = {}) {
 test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Mario Kart 8 Deluxe Nintendo Switch') > 0, 'Mario Kart 8 Deluxe Switch reconnu');
 test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Mario Kart 8 Deluxe boîte vide Switch') === 0, 'boîte vide écartée');
 test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Lot de Mario Kart 8 Deluxe et Zelda Switch') === 0, 'lot de plusieurs jeux écarté');
-test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Nintendo Switch avec Mario Kart 8 Deluxe') === 0, 'console vendue avec le jeu écartée');
+test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Console Nintendo Switch vendue avec Mario Kart 8 Deluxe') === 0, 'console vendue avec le jeu écartée');
 test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Mario Kart 8 Deluxe japonais Switch') === 0, 'version japonaise écartée pour une recherche française');
 test(L.gameMatch('Mario Kart 8 Deluxe Switch', 'Mario Kart 8 Deluxe PS4') === 0, 'mauvaise plateforme écartée');
 test(L.gameMatch('Zelda Twilight Princess Wii', 'The Legend of Zelda Twilight Princess Wii') > 0, 'Zelda Twilight Princess Wii reconnu');

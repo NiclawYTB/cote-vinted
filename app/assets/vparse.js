@@ -23,7 +23,7 @@
   // Les dates invalides, antérieures à 2000 ou futures de plus de 5 minutes sont ignorées.
   const timestampMs = (value, now = Date.now()) => {
     if (value == null || value === '') return null;
-    const n = typeof value === 'string' && !/^\\d+(?:\\.\\d+)?$/.test(value.trim()) ? Date.parse(value) : Number(value);
+    const n = typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim()) ? Date.parse(value) : Number(value);
     if (!Number.isFinite(n) || n <= 0) return null;
     const ms = n < 1e12 ? n * 1000 : n;
     return ms >= 946684800000 && ms <= now + 5 * 60000 ? ms : null;

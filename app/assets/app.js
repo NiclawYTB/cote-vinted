@@ -164,7 +164,7 @@
       if (s && Number.isFinite(s.pc[st.pcref])) s.med = s.pc[st.pcref];
       return s;
     }
-    if (isGame(raw)) { const x = L.strictStats(raw, items); st.out[src.id] = x.out; return x.n ? { ...x, kept: x.n } : null; }
+    if (isGame(raw)) { const x = L.strictStats(raw, items, st.pcref); st.out[src.id] = x.out; return x.n ? { ...x, kept: x.n } : null; }
     return S.sourceStats(q, r.items);
   }
 
@@ -256,7 +256,7 @@
   function estNow(ok) {
     const e = L.estimate(st.q, { vinted: ok.vinted, lbc: ok.lbc, ebay: ok.ebay, pc: ok.pricecharting, mm: ok.micromania });
     if (st.pcref !== 'loose' || !isGame(st.q) || L.isAcc(st.q)) return e;
-    const raw = Object.fromEntries(SOURCES.filter((s) => st.res[s.id] && ['ok', 'few'].includes(st.res[s.id].status) && st.res[s.id].items).map((s) => [s.id, st.res[s.id].items]));
+    const raw = Object.fromEntries(SOURCES.filter((s) => st.res[s.id] && ['ok', 'few'].includes(st.res[s.id].status) && st.res[s.id].items).map((s) => [s.id, X.filter(st.res[s.id].items, st.exclusionWords, st.exclusionsEnabled).items]));
     const sC = L.statsFor(st.q, raw, 'cib');
     return L.fixLoose(st.q, e, ok, L.estimate(st.q, sC), sC);
   }

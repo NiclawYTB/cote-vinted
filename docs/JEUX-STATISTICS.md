@@ -1,44 +1,40 @@
 # Moteur statistique des cotes jeux
 
-## Méthode
+## Périmètre et précautions
 
-Le moteur reçoit uniquement les annonces déjà validées par `strictStats` : correspondance du jeu, console, état et règles métier. Il ne lance aucune recherche.
+Ce benchmark utilise exclusivement des fixtures artificielles et reproductibles. Il ne contient aucune donnée Vinted, aucune observation de ventes réelles et aucune preuve d'amélioration de la cote sur le marché. Les références sont des vérités de test choisies explicitement selon l'objectif statistique du scénario.
 
-Il calcule trois estimateurs sur **toutes** les annonces comparables :
-- moyenne classique ;
-- médiane ;
-- moyenne pondérée par la proximité à la médiane (poids (1 / (1 + (écart / échelle)^2)), avec une échelle fondée sur l'IQR).
+## Scénarios couverts
 
-La sélection est déterministe :
-- moyenne si le coefficient de variation est ≤ 12 % et l'IQR / médiane ≤ 20 % ;
-- moyenne pondérée si le coefficient de variation est ≤ 30 % et l'IQR / médiane ≤ 55 % ;
-- médiane dans les autres cas.
+Le test `tests/t_statistics.js` compare moyenne, médiane, moyenne pondérée et sélection adaptative sur :
+- tailles d'échantillons 3, 5, 10, 25 et 100 ;
+- niveaux de référence 12,50 €, 30 €, 75 € et 120 € ;
+- distributions symétriques, asymétriques positives et négatives, et bimodales ;
+- valeurs extrêmes isolées, groupées et présentes aux deux extrémités ;
+- faible volume (0, 1 et 2 annonces) ;
+- cible « prix typique » (médiane) et cible « moyenne arithmétique ».
 
-L'écart interquartile, le coefficient de variation, les bornes de Tukey, les valeurs signalées comme aberrantes et une distribution en cinq classes sont exposés dans les statistiques retournées.
+La MAE est calculée séparément selon l'objectif de référence. Cela évite de comparer les estimateurs à une vérité unique qui favoriserait artificiellement un seul type de méthode. Le script affiche les résultats détaillés et les MAE par objectif ; aucune valeur n'est présentée comme une performance réelle.
 
-**Une valeur aberrante n'est jamais retirée par ce moteur.** Les prix inhabituels restent dans l'échantillon et sont signalés. Une annonce n'est écartée qu'en amont par les règles de comparabilité (jeu, console, état, lot/accessoire, etc.). Avec moins de trois annonces, le moteur robuste renvoie `null` et le repli historique est conservé.
+## Interprétation
 
-## Benchmark synthétique reproductible
+La moyenne est pertinente lorsque la question posée porte réellement sur la moyenne arithmétique (par exemple une valeur attendue sur un ensemble complet de transactions). La médiane vise plutôt le prix central / typique et résiste mieux à quelques valeurs extrêmes. Une distribution asymétrique ne suffit pas, à elle seule, à déterminer quel objectif métier est le bon : il faut définir la référence attendue.
 
-Référence de chaque scénario : **30 €**. Les jeux de données sont artificiels et servent à vérifier le comportement attendu, pas à prétendre mesurer les prix réels du marché. Les erreurs sont calculées sur les six scénarios ; pour deux annonces, le mode adaptatif utilise le repli historique par médiane.
+La sélection actuelle reste une règle déterministe fondée sur la dispersion. Ce benchmark vérifie les comportements et rend visibles les cas où les estimateurs divergent ; il ne valide pas une supériorité générale de la méthode adaptative.
 
-| Scénario | Moyenne | Médiane | Pondérée | Adaptative |
-|---|---:|---:|---:|---:|
-| 10 annonces cohérentes | 30 € | 30 € | 30 € | 30 € |
-| 8 normales + 2 à 1 € | 24,20 € | 30 € | 29,94 € | 30 € |
-| 8 normales + 2 à 999 € | 223,80 € | 30 € | 30 € | 30 € |
-| Peu d'annonces (28 €, 32 €) | 30 € | 30 € | 30 € | 30 € |
-| Forte dispersion | 30 € | 30 € | 30 € | 30 € |
-| Annonces presque identiques | 30 € | 30 € | 30 € | 30 € |
-| **MAE sur les 6 scénarios** | **33,27 €** | **0 €** | **0,01 €** | **0 €** |
+## Valeurs extrêmes et comparabilité
 
-La MAE est la moyenne des erreurs absolues par rapport à la référence. Ces scénarios ciblent volontairement les extrêmes ; ils favorisent donc la médiane. Le choix adaptatif ne prétend pas être universellement supérieur : il évite surtout de laisser quelques prix extrêmes dominer une distribution asymétrique, tout en utilisant la moyenne quand les prix sont homogènes.
+`robustStats()` signale les valeurs au-delà des bornes de Tukey mais conserve toutes les observations dans `n` et dans les estimateurs. Une annonce ne peut être écartée qu'en amont par les règles de comparabilité (jeu, plateforme, état, lot / accessoire), pas simplement parce que son prix est atypique.
 
-## Tests
+## Compatibilité
+
+Le contrat historique de `stats()` reste `{ med, q1, q3, n }`. `robustStats()` conserve ces quatre champs et ajoute des métadonnées optionnelles. Le test vérifie également les clés utilisées par `strictStats()` dans le calcul des cotes.
+
+## Exécution
 
 ```sh
 node tests/t_statistics.js
 npm test
-```
+``
 
-Le test dédié vérifie les six scénarios, la MAE, la conservation des valeurs extrêmes, le repli avec moins de trois annonces et le filtrage préalable d'une annonce d'un autre jeu. Aucune fixture n'effectue de requête réseau.
+Les tests n'effectuent aucune requête réseau. Aucune clé localStorage ni aucun fichier `android/` n'est modifié.

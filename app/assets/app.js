@@ -17,7 +17,7 @@
     // Référence magasin (pas comptée dans la cote : prix pro ≠ prix entre particuliers).
     { id: 'micromania', name: 'Micromania', tag: 'magasin', url: (q) => `https://www.micromania.fr/search?q=${sq('micromania', q)}`, parse: P.micromania },
   ];
-  const TTL = 6 * 3600 * 1000;
+  const TTL = 24 * 3600 * 1000; // cote d'un jeu réutilisée 24 h (« Actualiser » force une nouvelle recherche)
   const $ = (id) => document.getElementById(id);
   // Formats de prix créés une seule fois, au premier prix affiché : toLocaleString avec options en recrée un à chaque
   // appel (~70 µs sur téléphone, des centaines d'appels par rendu de tableau). Même résultat.
@@ -44,10 +44,12 @@
   window.NativeShown = (src) => retry([src]);
 
   // Plusieurs « voies » par site, chacune avec son navigateur caché (onglets « lbc », « lbc#1 »…) :
-  // les recherches d'un même site partent en parallèle. Dans une voie, une requête à la fois avec un petit
-  // délai pour ne pas déclencher les anti-robots. Vinted passe par l'API : 3 voies sur le même navigateur.
-  const LANES = { vinted: 3, lbc: 2, ebay: 2, pricecharting: 3, micromania: 2 };
-  const GAP = { vinted: 400, lbc: 800, ebay: 600, pricecharting: 300, micromania: 500 };
+  // les recherches d'un même site partent en parallèle. Dans une voie, une requête à la fois avec un délai.
+  // Vinted (v41) : une seule voie et 1,5 s entre deux requêtes, soit 40 par minute au plus. Avant : 3 voies
+  // et 0,4 s, soit jusqu'à 7 requêtes par seconde pendant un lot. Le compte Vinted de l'utilisateur a reçu un
+  // avertissement pour activité automatisée : on fait moins de requêtes, à un rythme régulier.
+  const LANES = { vinted: 1, lbc: 2, ebay: 2, pricecharting: 3, micromania: 2 };
+  const GAP = { vinted: 1500, lbc: 800, ebay: 600, pricecharting: 300, micromania: 500 };
   const lastLane = {};
   // Une file d'attente par site : la première voie libre (délai GAP écoulé) prend la requête la plus prioritaire,
   // à priorité égale la plus ancienne. Une requête n'attend donc jamais derrière une voie lente si une autre est libre.

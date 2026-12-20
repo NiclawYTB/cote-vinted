@@ -47,6 +47,8 @@ w.Native = {
 scripts.forEach((c) => w.eval(c));
 const $ = (x) => w.document.getElementById(x);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Attend qu'une condition soit vraie (les requêtes Vinted sont espacées de 1,5 s depuis la v41).
+const until = async (f, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (f()) return true; } catch (_) {} await wait(100); } return false; };
 const txt = (x) => $(x).textContent.replace(/\s+/g, ' ');
 
 (async () => {
@@ -80,7 +82,8 @@ const txt = (x) => $(x).textContent.replace(/\s+/g, ' ');
   $('econd').value = '';
   $('eq').value = 'https://www.vinted.fr/items/777-baskets-nike';
   $('ef').dispatchEvent(new w.Event('submit', { cancelable: true }));
-  await wait(1500);
+  await until(() => /Coût de l'annonce/.test(txt('em')) && !w.VH.estimUI.state?.busy);
+  await wait(300);
   const t2 = txt('em');
   console.log('     ', t2.slice(0, 380));
   ok(/Annonce : Baskets Nike Air Max 90/.test(t2) && $('eprice').value === '32,2', 'annonce lue, coût total 32,20 € (protection comprise)');
@@ -90,7 +93,8 @@ const txt = (x) => $(x).textContent.replace(/\s+/g, ' ');
   w.VH.ai.key = () => 'AIzaTEST_______________________';
   w.VH.ai.identifyItem = async () => ({ ok: true, item: { categorie: 'chaussures', type: 'baskets', marque: 'Nike', modele: 'Air Max 90', genre: 'homme', taille: '', couleur: 'blanc', matiere: '', etat: 'très bon état', defauts: '', recherche: 'Nike Air Max 90', titre: 'Nike Air Max 90 blanches homme', confiance: 'haute', autres: ['Chaussettes Nike'] } });
   w.VH.estimUI.fromImages([{ type: 'base64', media_type: 'image/jpeg', data: 'AAAA' }]);
-  await wait(1500);
+  await until(() => /Titre d'annonce proposé/.test(txt('em')));
+  await wait(300);
   const t3 = txt('em');
   console.log('     ', t3.slice(0, 300));
   ok(/Article reconnu/.test(t3) && /Titre d'annonce proposé/.test(t3) && /Chaussettes Nike/.test(t3), 'article reconnu, titre proposé, autres articles');
@@ -108,7 +112,8 @@ const txt = (x) => $(x).textContent.replace(/\s+/g, ' ');
   w.VH.vsearch.open({ id: 4242, title: 'Nike Air Max 90 blanc', price: 40, brand: 'Nike', cond: 'Très bon état', url: 'https://www.vinted.fr/items/4242', img: '' });
   await wait(1200);
   w.document.querySelector('[data-vest]').click();
-  await wait(1200);
+  await until(() => /annonces Vinted comparables/.test($('vsheet').textContent));
+  await wait(300);
   const t5 = $('vsheet').textContent.replace(/\s+/g, ' ');
   ok(/Revente estimée|Prix conseillé/.test(t5) && /annonces Vinted comparables/.test(t5), 'fiche Recherche : estimation Tout Vinted');
 

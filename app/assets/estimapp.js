@@ -214,9 +214,11 @@
     // il reste des pages : seulement si la dernière page lue le dit
     if ((r.page || 1) >= Math.max(...x.pages)) x.more = !!r.more;
   }
-  // Page 1 pleine d'annonces comparables : pages 2 (et 3 si presque toutes le sont) lues ensemble.
+  // Pages 2 et 3 : plus lues depuis la v41 (moins de requêtes vers Vinted, voir AGENTS.md). Une page = 96 annonces,
+  // assez pour une estimation. MORE_PAGES = true remet l'ancien comportement.
+  const MORE_PAGES = false;
   function morePages(r) {
-    if (!r || r.status !== 'ok' || !r.more || !r.items.length || !st.info) return [];
+    if (!MORE_PAGES || !r || r.status !== 'ok' || !r.more || !r.items.length || !st.info) return [];
     const good = r.items.filter((it) => { try { return comparable(it); } catch (_) { return false; } }).length / r.items.length;
     return good >= 0.85 ? [2, 3] : good >= 0.6 ? [2] : [];
   }
@@ -405,7 +407,8 @@
     // plus d'annonces du même article : pages suivantes de la 1re recherche, en parallèle des recherches élargies
     const p0 = firsts[0];
     for (const pg of morePages(rs[0])) jobs.push(vSearch(p0, '', pg).then((r) => { if (!alive()) return; addPage(r, p0); compute(); render(); }));
-    if (st.res && st.res.n < 12 && rest.length) jobs.push(...rest.map((q) => vSearch(q).then((r) => { if (!alive()) return; add(r, q); compute(); render(); })));
+    // Recherche élargie : une seule (la plus proche) au lieu de toutes, et seulement s'il manque des annonces.
+    if (st.res && st.res.n < 12 && rest.length) jobs.push(...rest.slice(0, 1).map((q) => vSearch(q).then((r) => { if (!alive()) return; add(r, q); compute(); render(); })));
     if (jobs.length) {
       step(st.res && st.res.n < 12 && rest.length ? 'Recherche élargie sur Vinted…' : 'Plus d\'annonces sur Vinted…');
       await Promise.all(jobs);

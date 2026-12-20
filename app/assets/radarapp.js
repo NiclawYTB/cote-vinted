@@ -1,11 +1,13 @@
-// radarapp — onglet Recherche › Radar : veilles Vinted relancées toutes les 1, 2 ou 5 min (2 par défaut) tant que l'appli est ouverte
-// (ou en arrière-plan avec notifications, via le service Java « Radar actif »), affaires repérées avec leur bénéfice possible, pastille sur la barre du bas.
+// radarapp — onglet Recherche › Radar : veilles Vinted lancées À LA MAIN (bouton « Chercher maintenant »), affaires repérées avec
+// leur bénéfice possible, pastille sur la barre du bas.
+// v41 : plus aucun passage automatique ni service en arrière-plan. Le compte Vinted de l'utilisateur a reçu un avertissement
+// pour activité automatisée : le radar ne fait une recherche que quand on la demande, au plus une fois par minute.
 // Mots-clés : scan, scanWatch, evaluate, gameValue, render, badge, tick, setSub.
 (() => {
   const R = VH.radar, L = VH.lot, V = VH.vparse, A = VH.ai, C = VH.core, K = VH.cotes;
   const { eur, esc, store } = C;
   const $ = (id) => document.getElementById(id);
-  const EVERY = () => st.every * 60 * 1000; // intervalle choisi (1, 2 ou 5 min)
+  const MIN_GAP = 60 * 1000; // au moins 1 min entre deux recherches lancées à la main
   const FIRST = 15;              // nouvelle veille : on cote les 15 annonces les plus récentes
   const st = {
     sub: store.get('rsub', 'vinted'), watches: store.get('radar', []), hits: store.get('rhits', []),
@@ -19,7 +21,7 @@
   let bgSent = null;
   function syncBg() {
     if (!NAT()) return;
-    const want = st.bg && st.watches.some((w) => w.on) ? 1 : 0;
+    const want = 0; // service « Radar actif » toujours coupé (v41) : il relançait des recherches toutes les 2 min
     if (want !== bgSent) { bgSent = want; nat('radar', want); }
   }
   // Notification pour chaque nouvelle bonne affaire (3 au plus par passage, puis un résumé).
@@ -206,21 +208,23 @@
 
   // ------------------------------------------------------------ passages automatiques
   const visible = () => document.visibilityState !== 'hidden';
-  function tick() {
-    if (!st.watches.some((w) => w.on) || st.busy || (!visible() && !(st.bg && NAT()))) return;
-    if (Date.now() - st.last >= EVERY()) scan();
+  // Plus de passages automatiques (v41). tick() et plan() restent pour ne rien casser, mais ne lancent rien.
+  function tick() {}
+  const wait = () => Math.max(0, MIN_GAP - (Date.now() - st.last));
+  // Recherche lancée par l'utilisateur, au plus une par minute.
+  function manual() {
+    if (st.busy || !st.watches.some((w) => w.on)) return;
+    if (wait() > 0) { st.err = null; st.soon = true; render(); setTimeout(() => { st.soon = false; render(); }, 2500); return; }
+    scan();
   }
-  setInterval(tick, 15 * 1000);
   // Prochain passage pile à l'heure prévue (le contrôle toutes les 15 s ajoutait 7 s d'attente en moyenne ; il reste en secours).
   let planT = null;
-  function plan() { clearTimeout(planT); planT = setTimeout(tick, Math.max(1000, EVERY() - (Date.now() - st.last) + 50)); }
+  function plan() { clearTimeout(planT); }
   document.addEventListener('visibilitychange', () => {
     if (!visible()) return;
     // Retour par une notification : on ouvre directement le radar.
     if (store.get('rgoto', false) && st.hits.some((h) => !h.seen && h.verdict === 'bon')) { store.set('rgoto', false); VH.setMode('srch'); setSub('radar'); }
-    setTimeout(tick, 1500);
   });
-  setTimeout(tick, 4000);
 
   // ------------------------------------------------------------ pastille (nouvelles bonnes affaires)
   function badge() {
@@ -296,7 +300,7 @@
     let html = '';
     if (!ws.length) {
       shownBody = null;
-      html += `<div class="hint">Ajoute une recherche à surveiller, par exemple « lot jeux wii » avec un prix max. Le radar la relance toutes les 2 minutes tant que l'appli est ouverte (réglable : 1, 2 ou 5 min), et dès que tu la rouvres. Chaque nouvelle annonce est cotée : tu ne vois que celles où il y a de la marge.
+      html += `<div class="hint">Ajoute une recherche à surveiller, par exemple « lot jeux wii » avec un prix max, puis appuie sur « Chercher maintenant » quand tu veux voir les nouvelles annonces. Chaque nouvelle annonce est cotée : tu ne vois que celles où il y a de la marge.
         <br><br>Pour les lots, il faut une clé IA : elle lit les photos pour trouver les jeux.</div>
         <div class="hist">${EX.map((q) => `<button class="chip" data-rex="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
       m.innerHTML = html;
@@ -304,17 +308,10 @@
     }
     const status = st.busy
       ? `<span class="spin">↻</span> Passage en cours : ${esc(st.now)}`
-      : `Dernier passage ${ago(st.last)}. ${EVERY() - (Date.now() - st.last) < 20000 ? 'Prochain passage dans un instant.' : `Prochain dans ${Math.ceil((EVERY() - (Date.now() - st.last)) / 60000)} min si l'appli reste ouverte.`}`;
+      : `${st.last ? `Dernière recherche ${ago(st.last)}.` : 'Pas encore de recherche.'} ${st.soon ? `Attends ${Math.ceil(wait() / 1000)} s avant la suivante.` : 'Le radar ne cherche que quand tu appuies sur « Chercher maintenant ».'}`;
     const stat = `<div class="rstat"><span>${status}</span>${st.busy ? '<button class="mini g" data-rstop="1">Stop</button>' : ''}</div>`;
-    html += `<div class="hist"><span class="rlab">Passage toutes les</span>${[1, 2, 5].map((n) => `<button class="chip${st.every === n ? ' on' : ''}" data-revery="${n}">${n} min</button>`).join('')}</div>`;
-    if (NAT()) {
-      const nOk = nat('notifOk') !== false, bOk = nat('batteryOk') !== false;
-      html += `<div class="rbg"><div class="rwn"><b>Arrière-plan et notifications</b><small>${st.bg ? 'Activé : le radar continue quand tu quittes l\'appli et te notifie chaque bonne affaire.' : 'Désactivé : le radar tourne seulement quand l\'appli est ouverte.'}</small></div><button class="mini${st.bg ? ' g' : ''}" data-rbg="1">${st.bg ? 'Désactiver' : 'Activer'}</button></div>`;
-      if (st.bg && !nOk) html += `<div class="hint">Les notifications de Cote sont bloquées. Autorise-les dans Réglages Android › Applis › Cote › Notifications.</div>`;
-      if (st.bg && !bOk) html += `<div class="hint">Pour que le téléphone n'arrête pas le radar, autorise Cote à fonctionner sans restriction de batterie.</div><div class="row"><button class="btn g wide" data-rbat="1">Autoriser en arrière-plan</button></div>`;
-    }
-    if (st.every === 1 && ws.filter((w) => w.on).length > 3) html += `<div class="hint">Avec plus de 3 veilles chaque minute, Vinted peut bloquer : passe à 2 min si le radar s'arrête.</div>`;
-    if (st.err === 'blocked') html += `<div class="hint">Vinted bloque le radar. Ouvre Vinted une fois pour passer la vérification, le radar repart au retour.</div><div class="row"><button class="btn wide" data-rshow="1">Ouvrir Vinted</button></div>`;
+    html += `<div class="hint">Recherches automatiques coupées pour protéger ton compte Vinted (avertissement pour activité automatisée). Le radar cherche seulement à ta demande, une fois par minute au plus.</div>`;
+    if (st.err === 'blocked') html += `<div class="hint">Vinted bloque le radar. Ouvre Vinted une fois pour passer la vérification, puis relance la recherche.</div><div class="row"><button class="btn wide" data-rshow="1">Ouvrir Vinted</button></div>`;
     else if (st.err) html += `<div class="hint">Le dernier passage a échoué : ${esc(st.err)}.</div>`;
     if (st.nokey && !A.key()) html += `<div class="hint">${st.nokey} lot${st.nokey > 1 ? 's' : ''} non lu${st.nokey > 1 ? 's' : ''} : ajoute ta clé IA dans l'onglet Lot (bouton Photo du lot) pour que le radar lise les photos.</div>`;
     html += `<div class="rws">${ws.map((w) => `<div class="rw${w.on ? '' : ' off'}">
@@ -326,7 +323,7 @@
     const nAll = st.hits.length, nBon = st.hits.filter((h) => h.verdict === 'bon').length;
     html += `<div class="hist"><button class="chip${st.filter === 'bon' ? ' on' : ''}" data-rf="bon">Bonnes affaires (${nBon})</button><button class="chip${st.filter === 'all' ? ' on' : ''}" data-rf="all">Avec prix corrects (${nAll})</button></div>`;
     html += shown.length ? shown.map(hitHtml).join('')
-      : `<div class="hint">${st.last ? 'Rien pour l\'instant : aucune annonce sous ton prix d\'achat maximum.' : 'Premier passage dans quelques secondes.'} Une bonne affaire, c'est un coût réel sous le prix d'achat max de l'onglet Lot, avec au moins ${R.MIN_PROFIT} € de bénéfice possible.</div>`;
+      : `<div class="hint">${st.last ? 'Rien pour l\'instant : aucune annonce sous ton prix d\'achat maximum.' : 'Appuie sur « Chercher maintenant » pour lancer la première recherche.'} Une bonne affaire, c'est un coût réel sous le prix d'achat max de l'onglet Lot, avec au moins ${R.MIN_PROFIT} € de bénéfice possible.</div>`;
     const first = m.firstElementChild;
     if (html === shownBody && first && first.classList.contains('rstat')) {
       if (stat !== shownStat) { first.outerHTML = stat; shownStat = stat; }
@@ -350,22 +347,19 @@
     st.watches.push(w); saveW(); syncBg();
     $('rq').value = ''; $('rmax').value = '';
     document.activeElement.blur();
-    st.last = 0; render();
-    scan();
+    render();
+    manual(); // première recherche à l'ajout, sauf si une recherche a eu lieu il y a moins d'une minute
   }
   $('rform').addEventListener('submit', (e) => { e.preventDefault(); addWatch($('rq').value, $('rmax').value); });
-  $('rscan').addEventListener('click', () => { st.last = 0; scan(); });
+  $('rscan').addEventListener('click', manual);
   $('rm').addEventListener('click', (e) => {
     const t = e.target, get = (a) => { const el = t.closest(`[${a}]`); return el && el.getAttribute(a); };
     const hit = (id) => st.hits.find((h) => String(h.id) === String(id));
     let v;
     if ((v = get('data-rex'))) addWatch(v, '');
-    else if ((v = get('data-rtoggle'))) { const w = st.watches.find((x) => x.id === v); w.on = !w.on; saveW(); syncBg(); render(); if (w.on) { st.last = 0; scan(); } }
+    else if ((v = get('data-rtoggle'))) { const w = st.watches.find((x) => x.id === v); w.on = !w.on; saveW(); syncBg(); render(); }
     else if ((v = get('data-rdel'))) { st.watches = st.watches.filter((x) => x.id !== v); saveW(); syncBg(); try { localStorage.removeItem(`rseen:${v}`); } catch (_) {} render(); }
     else if ((v = get('data-rf'))) { st.filter = v; render(); }
-    else if (get('data-rbg')) { st.bg = !st.bg; store.set('rbg', st.bg); syncBg(); render(); setTimeout(render, 2500); }
-    else if (get('data-rbat')) { nat('radar', 2); setTimeout(render, 4000); }
-    else if ((v = get('data-revery'))) { st.every = +v; store.set('revery', st.every); render(); tick(); plan(); }
     else if (get('data-rstop')) st.stop = true;
     else if (get('data-rshow')) { if (window.Native) Native.show('vinted'); }
     else if ((v = get('data-ropen'))) { const h = hit(v); if (h) VH.vsearch.open(h.item); }
@@ -374,7 +368,7 @@
   });
   // Retour de l'onglet Vinted ouvert pour débloquer : on relance le radar.
   const prevShown = window.NativeShown;
-  window.NativeShown = (id) => { if (st.err === 'blocked' && String(id).split(/[#~]/)[0] === 'vinted') { st.err = null; st.last = 0; scan(); } if (prevShown) prevShown(id); };
+  window.NativeShown = (id) => { if (st.err === 'blocked' && String(id).split(/[#~]/)[0] === 'vinted') { st.err = null; render(); } if (prevShown) prevShown(id); };
 
   badge();
   syncBg();

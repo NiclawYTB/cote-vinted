@@ -150,7 +150,7 @@
         <div class="p">${tot.priced} jeux estimés sur ${rows.length}${tot.missing ? `, ${tot.missing} sans prix fiable comptés 0 €` : ''}${tot.small ? `, dont ${eur(tot.small)} de jeux à 1–3 €` : ''}.</div>
         <div class="p">Le lot rapide vaut 60 % de la valeur, l'achat maximum 40 % (20 % pour les jeux à 1–3 €) : ×2,5 en revendant au détail, +50 % en revendant le lot.</div>
       </div>
-      ${!st.busy ? negoHtml(tot) : ''}
+      ${!st.busy ? sellHtml() + negoHtml(tot) : ''}
       <div class="row"><button class="btn g wide" id="lcopy">Copier le tableau</button>${st.bought && st.lotId ? '<button class="btn g wide" id="lseelot">Voir le lot dans le stock</button>' : `<button class="btn wide" id="lstock" ${st.bought ? 'disabled' : ''}>${st.bought ? 'Lot acheté, en stock' : "J'achète ce lot"}</button>`}</div>
       ${st.bought ? planHtml() : ''}` : ''}`;
   }
@@ -177,6 +177,19 @@
       ${msgs.map((m, k) => `<div class="msg"><div class="p"><b>${esc(m.label)}</b></div><div class="mtext">${esc(m.text)}</div>
         <button class="linkb" data-lmsg="${k}">${st.copied === 'm' + k ? 'Copié' : 'Copier'}</button></div>`).join('')}
       <div class="p">Sur Vinted, tu peux aussi faire l'offre avec « Faire une offre » et envoyer ce message en même temps.</div></div>`;
+  }
+
+  // Vendre à l'unité ou en lot (v41) : trois façons de revendre, la conseillée en premier plan.
+  function sellHtml() {
+    const c = LP.compare(st.rows.map((r) => ({ query: r.query, plat: r.plat, est: r.e ? r.e.est : null })), st.askLot, $('lcond').value);
+    if (!c.best) return '';
+    const line = (o) => `<div class="trow${o.id === c.best ? ' big' : ''}"><span>${o.id === c.best ? '✓ ' : ''}${esc(o.label)}, ${o.count} annonce${o.count > 1 ? 's' : ''}<small class="mu"> · ${eur(o.perListing)} par annonce${o.profit != null ? ` · ${o.profit >= 0 ? '+' : ''}${eur(o.profit)}` : ''}</small></span><b>${eur(o.revenue)}</b></div>`;
+    const order = [c.options.find((o) => o.id === c.best), ...c.options.filter((o) => o.id !== c.best)];
+    return `<div class="tot sell"><div class="l">Vendre à l'unité ou en lot ?</div>
+      ${order.map(line).join('')}
+      <div class="p">${esc(c.why)}</div>
+      <div class="p mu">Estimations : un mini-lot se vend environ ${Math.round((1 - LP.LOT_RATE) * 100)} % sous la somme de ses jeux, un lot complet environ ${Math.round((1 - LP.WHOLE_RATE) * 100)} % dessous. Le détail jeu par jeu apparaît dans le plan de revente une fois le lot acheté.</div>
+    </div>`;
   }
 
   // Plan de revente (une fois le lot acheté).

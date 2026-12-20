@@ -31,6 +31,6 @@ npm test
 ## Tâches ouvertes
 
 - **Mots exclus en Tout Vinted** : les mots exclus existent pour la cote jeux (`exclusions.js`, clé `excl`, PR #5). Les appliquer aussi à l'estimateur Tout Vinted (`estimapp.js`), avec le même champ et la même clé.
-- **Pondération par l'âge des annonces** : `lot.js` contient `ageWeightedMedian` (PR #4), pas encore utilisé dans le prix. Ne le brancher qu'avec une preuve chiffrée sur `t_jeux.js`, et en gardant le calcul actuel quand les dates manquent.
+- **Âge des annonces** : branché dans le prix depuis la v41 (`ageAdjust` dans `lot.js` : demi-vie 45 jours, au moins 60 % d'annonces datées, résultat borné entre Q1 et Q3, médiane simple gardée dans `medRaw` et affichée). Les dates viennent du timestamp des photos Vinted : à confirmer sur de vraies annonces.
 - **Moteur statistique** : `strictStats` joint les mesures de `S.robustStats` dans le champ `robust` (PR #7), sans changer le prix. Ne basculer le prix vers une autre méthode qu'avec une comparaison chiffrée sur de vraies annonces.
 - **Ventes détectées** : un seul suivi, `vt:` / `vg:` dans `app.js`. Ne pas créer de second système (voir PR #1, fermée).

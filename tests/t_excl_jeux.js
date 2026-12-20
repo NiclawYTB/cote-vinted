@@ -20,7 +20,8 @@ const before = {
 for (const [k, v] of Object.entries(before)) w.localStorage.setItem(k, v);
 
 let id = 5000;
-const mk = (title, p) => ({ id: id++, title, price: { amount: String(p), currency_code: 'EUR' }, status: 'Très bon état', favourite_count: 4, url: '/items/' + id, photo: { url: 'https://img/x.jpg' } });
+// Date de mise en ligne lue comme sur Vinted (timestamp de la photo, en secondes) : annonces de 1 à 12 jours.
+const mk = (title, p) => ({ id: id++, title, price: { amount: String(p), currency_code: 'EUR' }, status: 'Très bon état', favourite_count: 4, url: '/items/' + id, photo: { url: 'https://img/x.jpg', high_resolution: { timestamp: Math.round((Date.now() - (1 + (id % 12)) * 86400000) / 1000) } } });
 const GOOD = [34, 35, 36, 37, 38, 35, 36, 37].map((p) => mk('Mario Kart 8 Deluxe Switch complet', p));
 const RAYE = [24, 25, 26, 25].map((p) => mk('Mario Kart 8 Deluxe Switch envoi rapide', p));
 let vintedCalls = 0;
@@ -44,6 +45,7 @@ const vintedRow = () => { const t = txt(); const m = /Annonces Vinted\s*\d+ en v
   const p0 = vintedRow();
   ok($('exclWords'), 'champ « Mots exclus » affiché pour un jeu');
   ok(/Fiabilité \d+\/100/.test(txt()), 'score de fiabilité affiché (PR #8)');
+  ok(/en ligne depuis \d+ j en médiane/.test(txt()), 'âge des annonces affiché (v41) : ' + (/en ligne depuis \d+ j en médiane/.exec(txt()) || [''])[0]);
   ok(/0 annonce écartée/.test(txt()), 'aucune annonce écartée au départ');
 
   $('exclWords').value = 'envoi, cassé';

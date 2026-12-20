@@ -347,12 +347,21 @@
       + '<div class="hint">« vendus » et « cote jeux » sont des prix réellement payés, « en vente » des prix demandés, « magasin » sert de comparaison. Les ventes Vinted détectées apparaissent quand tu refais la même recherche plus tard. Touche une source pour voir ses annonces.</div>';
   }
 
+  // Âge des annonces (v41) : affiché pour pouvoir vérifier les dates lues sur Vinted.
+  function ageTxt(x) {
+    const a = x && x.age;
+    if (!a) return '';
+    const base = `<br>en ligne depuis ${a.medDays} j en médiane${a.old ? `, ${a.old} depuis plus de 3 mois` : ''}`;
+    if (a.used && x.medRaw != null && Math.abs(x.medRaw - x.med) >= 0.5) return `${base}<br>récentes comptées plus : ${eur(x.med)} au lieu de ${eur(x.medRaw)}`;
+    if (!a.used) return `${base}<br>trop peu d'annonces datées : prix sans tenir compte de l'âge`;
+    return base;
+  }
   function srcRow(s) {
     const r = st.res[s.id];
     if (!r) return '';
     let right;
     if (r.status === 'loading') right = '<span class="st"><span class="spin">↻</span></span>';
-    else if (r.stats) right = `<span class="m"><b>${eur(r.stats.med)}</b><small>${s.id === 'micromania' ? (r.stats.used ? 'occasion, ' : 'neuf, ') : ''}${eur(r.stats.q1)} à ${eur(r.stats.q3)}, ${r.stats.kept} sur ${r.stats.total}</small></span>`;
+    else if (r.stats) right = `<span class="m"><b>${eur(r.stats.med)}</b><small>${s.id === 'micromania' ? (r.stats.used ? 'occasion, ' : 'neuf, ') : ''}${eur(r.stats.q1)} à ${eur(r.stats.q3)}, ${r.stats.kept} sur ${r.stats.total}${ageTxt(r.stats)}</small></span>`;
     else {
       const bad = r.status === 'blocked' || r.status === 'error' || r.status === 'login';
       right = `<span class="st ${bad ? 'bad' : ''}">${{ blocked: 'bloqué', login: 'connexion requise', error: esc(r.why || 'erreur'), empty: 'aucun résultat', few: 'trop peu d\'annonces' }[r.status] || ''}</span>`;

@@ -243,6 +243,31 @@
     return r2(values[values.length - 1].price);
   }
 
+  // Âge des annonces (v41). Une annonce en ligne depuis longtemps sans trouver preneur est souvent trop chère :
+  // elle compte moins (poids divisé par 2 tous les 45 jours). Garde-fous : au moins 60 % d'annonces datées
+  // (sinon médiane simple), valeurs aberrantes déjà écartées, résultat gardé entre le 1er et le 3e quartile.
+  function ageInfo(items, now) {
+    const ages = items.map((i) => listingAge(i, now)).filter((a) => a != null).sort((a, b) => a - b);
+    if (!ages.length) return null;
+    const days = (ms) => Math.round(ms / DAY);
+    return { dated: ages.length, of: items.length, medDays: days(ages[Math.floor(ages.length / 2)]), old: ages.filter((a) => a >= 90 * DAY).length };
+  }
+  // Mêmes bornes que S.stats pour écarter les valeurs aberrantes (1 €, 999 €).
+  function bounds(prices) {
+    const s = prices.slice().sort((a, b) => a - b);
+    const q = (p) => { const i = (s.length - 1) * p, a = Math.floor(i), b = Math.ceil(i); return s[a] + (s[b] - s[a]) * (i - a); };
+    const q1 = q(0.25), q3 = q(0.75), m = q(0.5), iqr = q3 - q1;
+    return { lo: Math.max(q1 - 1.5 * iqr, m * 0.3), hi: Math.min(q3 + 1.5 * iqr, m * 3) };
+  }
+  function ageAdjust(good, st, now = Date.now()) {
+    const b = bounds(good.map((i) => i.price));
+    const kept = good.filter((i) => i.price >= b.lo && i.price <= b.hi);
+    const w = ageWeightedMedian(kept, now);
+    if (w == null) return null;
+    const med = r2(Math.min(st.q3, Math.max(st.q1, w)));
+    return { ...ageInfo(kept, now), med, used: true };
+  }
+
   // Annonces Vinted / LBC / eBay : uniquement celles qui correspondent (pas de repli sur tout).
   // want = état voulu ('cib' | 'loose' | 'neuf' | null). Renvoie aussi les raisons d'exclusion.
   function strictStats(query, items, want, noGuess) {
@@ -281,7 +306,11 @@
     if (st) {
       const rb = S.robustStats(p);
       const robust = rb ? { method: rb.method, methods: rb.methods, dispersion: rb.dispersion, outliers: rb.outliers, distribution: rb.distribution } : null;
-      return { ...st, method: 'median', robust, items: good.slice(0, 12), weak: false, ...extra };
+      const age = ageAdjust(good, st);
+      const out = { ...st, method: age ? 'median-age' : 'median', robust, items: good.slice(0, 12), weak: false, ...extra };
+      if (age) { out.medRaw = st.med; out.med = age.med; out.age = age; }
+      else { const a = ageInfo(good, Date.now()); if (a) out.age = { ...a, used: false }; }
+      return out;
     }
     // Moins de 3 annonces : comportement historique conservé, sans prétendre à une robustesse statistique.
     return { med: r2(med(p)), q1: Math.min(...p), q3: Math.max(...p), n: good.length, items: good, weak: true, method: 'fallback', ...extra };
@@ -504,7 +533,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge };
+  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

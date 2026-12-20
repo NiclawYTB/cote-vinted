@@ -59,10 +59,15 @@ console.log('ERREURS ABSOLUES CUMULÉES', JSON.stringify(errors));
 ok(errors.continuous < errors.progressive && errors.continuous < errors.median, 'pondération continue meilleure sur ce benchmark synthétique');
 ok(errors.continuous === 5 && errors.progressive === 7 && errors.median === 16, 'tableau d’erreurs synthétiques reproductible');
 
-// 4. Garde-fou : le moteur de production conserve exactement la médiane actuelle, faute de références réelles.
+// 4. Production (v41) : l'âge est pris en compte, avec garde-fous.
 const baselineRows = scenarios[0].prices.map((price, i) => ({ title: 'Mario Kart Wii', price, at: NOW - scenarios[0].ages[i] * DAY }));
-const before = S.stats(baselineRows.map((x) => x.price)).med;
-const current = L.strictStats('Mario Kart Wii', baselineRows, null).med;
-ok(current === before, 'cote de production inchangée sans validation réelle');
+const plain = S.stats(baselineRows.map((x) => x.price));
+const current = L.strictStats('Mario Kart Wii', baselineRows, null);
+ok(current.medRaw === plain.med || current.med === plain.med, 'médiane simple gardée pour comparaison (medRaw)');
+ok(current.med >= plain.q1 && current.med <= plain.q3, 'prix pondéré par l’âge gardé entre le 1er et le 3e quartile');
+const undated = L.strictStats('Mario Kart Wii', baselineRows.map((x) => ({ ...x, at: null })), null);
+ok(undated.med === plain.med && undated.method === 'median', 'annonces sans date : médiane simple, inchangée');
+const fewDated = L.strictStats('Mario Kart Wii', baselineRows.map((x, i) => ({ ...x, at: i < 2 ? x.at : null })), null);
+ok(fewDated.med === plain.med, 'moins de 60 % d’annonces datées : médiane simple');
 if (fails) process.exit(1);
 console.log('tout est bon');

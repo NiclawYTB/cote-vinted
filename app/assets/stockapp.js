@@ -81,6 +81,28 @@
   let stale = false, rq = 0;
   const renderSoon = () => { if (!rq) rq = window.requestAnimationFrame ? requestAnimationFrame(() => { rq = 0; render(); }) : setTimeout(() => { rq = 0; render(); }, 16); };
   (VH.modeHooks = VH.modeHooks || []).push((m) => { if (m === 'stock' && stale) render(); });
+  // Précision de la cote jeux sur tes ventes réelles (gamecalib.js, v41).
+  function precisionHtml() {
+    const G = VH.gamecalib;
+    if (!G) return '';
+    const c = G.get();
+    if (!c.n) return '';
+    const pct = (x) => `${x > 0 ? '+' : ''}${Math.round(x * 100)} %`;
+    const rows = c.obs.slice(0, 8).map((o) => `<div class="trow"><span>${esc(o.name)}<small class="mu"> · cote ${eur(o.est)}</small></span><b>${eur(o.sold)} <small class="${o.ratio >= 1 ? 'gain' : 'perte'}">${pct(o.ratio - 1)}</small></b></div>`).join('');
+    const fix = c.active ? `Cote corrigée de ${pct(c.f - 1)} sur les jeux d'après ces ventes.`
+      : c.n < c.minN ? `Pas encore de correction : il faut ${c.minN} ventes de jeux avec une cote (${c.n} pour l'instant).`
+      : 'Pas de correction : tes ventes confirment la cote.';
+    return `<div class="cote tot"><div class="l">Précision de la cote jeux</div>
+      <div class="trow"><span>Ventes de jeux comparées à leur cote</span><b>${c.n}</b></div>
+      <div class="trow"><span>Écart médian entre cote et vente</span><b>${c.medErr} %</b></div>
+      <div class="trow"><span>Vendus à ±20 % de la cote</span><b>${c.within20} sur ${c.n}</b></div>
+      <div class="trow"><span>Vente / cote (médiane)</span><b>${pct(c.ratio - 1)}</b></div>
+      ${rows}
+      <div class="p">${fix}</div>
+      ${c.exact >= 2 ? `<div class="p mu">${c.exact} ventes au prix exact de la cote : le prix de vente est prérempli avec la cote. Si tu as vendu à un autre prix, corrige-le (Modifier) pour que la mesure soit juste.</div>` : ''}
+      <div class="p mu">Les articles vendus ensemble au même prix le même jour comptent pour une seule vente.</div>
+    </div>`;
+  }
   function render() {
     if (rq) { if (window.cancelAnimationFrame) cancelAnimationFrame(rq); else clearTimeout(rq); rq = 0; }
     if ($('sm').hidden) { stale = true; return; }
@@ -111,6 +133,7 @@
         </div>
         ${st.months ? monthsHtml() : ''}
       </div>
+      ${precisionHtml()}
       ${list.length ? list.map(itemHtml).join('') : `<div class="hint">${st.items.length ? 'Aucun article ici.' : 'Ton stock est vide. Touche « Ajouter », ou « Ajouter au stock » depuis l\'onglet Prix ou Lot.'}</div>`}
       <div class="cote tot">
         <div class="l">Sauvegarde</div>

@@ -41,6 +41,9 @@
   const famOfInfo = (info) => (!info ? 'autre' : famOf([info.type, info.modele, info.typed || info.recherche, info.titre].filter(Boolean).join(' '), info.categorie));
 
   // Jeu vidéo, console de jeu, accessoire de jeu : coté par les cotes de jeux, jamais compté ici.
+  // Article jeu vidéo (v41) : test partagé avec gamecalib.js (console, accessoire, lot, « cartouche », catalogue).
+  const GC = () => (root.VH && root.VH.gamecalib) || (typeof require !== 'undefined' ? (() => { try { return require('./gamecalib.js'); } catch (_) { return null; } })() : null);
+  function isGameIt(item) { const g = GC(); return g ? g.isGameItem(item) : isGame(item.name); }
   function isGame(name) {
     const L = LT();
     if (!L) return false;
@@ -64,7 +67,7 @@
   function build(stock, prev, now) {
     const t = Number.isFinite(now) ? now : Date.now();
     const sales = (Array.isArray(stock) ? stock : []).filter((i) => i && i.sold && Number.isFinite(+i.sold.price) && +i.sold.price > 0 &&
-      Number.isFinite(i.est) && i.est > 0 && i.name && !isGame(i.name))
+      Number.isFinite(i.est) && i.est > 0 && i.name && !isGameIt(i))
       .sort((a, b) => day(b.sold.at).localeCompare(day(a.sold.at))).slice(0, 60); // les 60 ventes les plus récentes
     let hsh = 5381;
     for (const ch of sales.map((i) => `${i.id}/${i.sold.price}/${i.est}/${day(i.estAt)}`).join(',')) hsh = ((hsh * 33) ^ ch.charCodeAt(0)) >>> 0;

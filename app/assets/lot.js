@@ -427,6 +427,10 @@
 
     const flags = [];
     const sources = askers.length + solds.length;
+    // Correction d'après les ventes réelles de l'utilisateur (gamecalib.js, v41) : seulement à partir de 5 ventes,
+    // facteur borné 0,8–1,2. Absente hors de l'appli (tests, Node) : cote inchangée.
+    const GC = root.VH && root.VH.gamecalib;
+    if (est != null && GC && typeof GC.apply === 'function') { const c = GC.apply(est); if (c) { est = c.est; flags.push(c.flag); } }
     if (est == null) flags.push('aucune annonce fiable');
     else {
       est = Math.max(0.5, floorStep(est));

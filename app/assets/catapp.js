@@ -62,7 +62,7 @@
     const list = VH.cotes.all();
     if (!list.length) return '<div class="hint">Aucune cote sauvegardée pour l\'instant. Chaque jeu coté dans Prix, Lot ou Recherche arrive ici.</div>';
     return `<div class="gl head saved"><span style="text-align:left">Jeu</span><span>Cote</span></div>` + list.map((c, k) => {
-      const old = Date.now() - c.at > VH.cotes.FRESH * 86400000 || (c.m || 1) !== VH.cotes.MODEL; // trop ancienne, ou calcul d'avant
+      const old = Date.now() - c.at > VH.cotes.FRESH * 86400000 || !VH.cotes.upToDate(c); // trop ancienne, ou calcul d'avant
       return `<button class="game gl saved" data-saved="${k}"><span><span class="t">${esc(c.name)}</span><span class="y">${WANT_FR[c.want] || c.want}, le ${fr(c.at)}${old ? ' (à recalculer)' : ''}${c.e.conf ? `<i class="dot ${c.e.conf}"></i>` : ''}</span></span><b class="mid">${eur(c.e.est)}</b></button>`;
     }).join('') + `<div class="hint">Une cote de moins de ${VH.cotes.FRESH} jours est reprise telle quelle, sans refaire la recherche.</div>`;
   }
@@ -172,7 +172,7 @@
       VH.setMode('one');
       $('pcref').value = 'cib';
       $('pcref').dispatchEvent(new Event('change'));
-      C.search(L.platformOf(g.q).length ? g.q : g.s || g.q);
+      C.search(g.s || g.q); // même recherche que le catalogue : g.q (« Zelda Switch ») seul mélange tous les Zelda
     }
   });
   $('catH').addEventListener('input', (e) => {

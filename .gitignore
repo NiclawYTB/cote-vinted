@@ -9,4 +9,5 @@ key/
 *.apk
 *.orig
 node_modules/
+android/build/
 !releases/*.apk

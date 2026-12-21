@@ -17,9 +17,10 @@
     const name = l.nameToks(q).filter((w) => !/^(lot|lots|jeu|jeux|retro|rétro|console|consoles)$/.test(w));
     return name.length >= 1 && l.platformOf(q).length && !/\b(lot|lots|jeux)\b/i.test(q) ? 'jeu' : 'large';
   }
-  // État annoncé → état à coter (jeu seul vaut moins, neuf scellé plus).
-  function wantOf(item) {
-    const c = L().condOf(item.title, item.cond);
+  // État annoncé → état à coter (jeu seul vaut moins, neuf scellé plus). q = jeu coté : sur une console à boîte en
+  // carton, une annonce sans précision est cotée « sans boîte » (sinon une cartouche à 90 € passerait pour une affaire).
+  function wantOf(item, q) {
+    const c = L().stateOf(q || item.title, item.title, item.cond);
     return c === 'loose' ? 'loose' : c === 'neuf' ? 'neuf' : 'cib';
   }
   // Coût réel : article + protection acheteurs + port (réel si connu, sinon estimé).

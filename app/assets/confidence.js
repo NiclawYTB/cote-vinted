@@ -33,7 +33,7 @@
       const match = L.matchWhy(query, item.title, item);
       if (!match || match.why || match.score <= 0) return [];
       const condition = L.condOf(item.title, item.cond);
-      if (!L.condOk(want, condition)) return [];
+      if (!L.condOk(want, L.stateOf(query, item.title, item.cond))) return []; // même tri que la cote (lot.js)
       return [{ ...item, condition, match: match.score }];
     });
   }

@@ -66,7 +66,7 @@ console.log('     référence annonces inexploitables', JSON.stringify({
   retained: noisyStats.items.map((x) => ({ title: x.title, price: x.price }))
 }));
 test(noisyStats.total === 4, 'annonces cassées / prix invalides ignorés avant comparaison');
-test(noisyStats.items.some((x) => /je recherche/i.test(x.title)), 'annonce formulée comme une recherche conservée par le moteur actuel');
+test(noisyStats.out['annonce de recherche'] === 1 && !noisyStats.items.some((x) => /je recherche/i.test(x.title)), 'annonce « Je recherche… » écartée (son prix ne veut rien dire)');
 test(noisyStats.out['sans titre'] === 2, 'titres absents comptabilisés comme sans titre');
 test(noisyStats.items.every((x) => Number.isFinite(x.price) && x.price > 0), 'aucun prix non numérique ou nul retenu');
 
@@ -118,6 +118,6 @@ L.estimateWant('Mario Kart 8 Deluxe Switch', { vinted: fifa }, 'cib');
 L.totals([12, null, 8], 10);
 C.get('Mario Kart 8 Deluxe Switch', 'cib');
 test(JSON.stringify(snapshot()) === before, 'clés localStorage protégées strictement identiques après calculs');
-test(C.MODEL === 3, 'version du modèle de cache relevée sans la modifier');
+test(C.MODEL === 4 && C.upToDate({ m: 3, name: 'Mario Kart 8 Deluxe Switch' }) && !C.upToDate({ m: 3, name: 'Pokémon Émeraude GBA' }), 'cache des cotes : seules celles des consoles à boîte en carton sont refaites en v42');
 
 console.log(checks + ' vérifications de caractérisation réussies');

@@ -50,7 +50,14 @@
     list.forEach(([k, t], i) => { if (i >= 600 || now - t > 14 * 86400000) localStorage.removeItem(k); });
   }
   try { purgeAi(); } catch (_) {}
-  try { purge(false); } catch (_) {} // au démarrage : cache périmé supprimé
+  // Au démarrage : seulement ce qui est vraiment périmé. Avant, purge(false) effaçait tout ce qui avait plus de 6 h et au moins
+  // la moitié du reste : cote de 24 h à refaire (une requête Vinted de plus) et suivi des ventes (« vt: ») perdu à chaque ouverture.
+  function purgeOld() {
+    const now = Date.now(), ks = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(ct:|vt:)/.test(k)) ks.push(k); }
+    for (const k of ks) if (now - atOf(k) > (k.startsWith('ct:') ? 1 : 60) * 86400000) localStorage.removeItem(k);
+  }
+  try { purgeOld(); } catch (_) {}
   const L = () => root.VH.lot;
   const key = (q, want) => [...new Set(L().toks(q))].sort().join(' ') + '|' + (want || 'cib');
 
@@ -98,10 +105,13 @@
   // Version du calcul des cotes. Une cote sauvegardée par un calcul plus ancien reste dans Mes cotes et les révisions,
   // mais n'est plus reprise telle quelle pour coter (Lot, Recherche, radar) : elle est recalculée à la prochaine recherche.
   // 2 : Vinted compte double face à Leboncoin, source isolée écartée, complet ≠ cartouches non précisées, confiance revue.
-  const MODEL = 3;
+  // 4 (v42) : cartouches seules plus comptées comme complètes sur Game Boy, GBA, NES, Super Nintendo et N64. Seules ces cotes-là
+  // sont refaites : les autres cotes de la version 3 restent valables (pas de recherches Vinted en plus).
+  const MODEL = 4;
+  const upToDate = (c) => (c.m || 1) === MODEL || ((c.m || 1) === 3 && !L().isCarton(c.name));
   function get(q, want, maxDays = FRESH) {
     const c = load()[key(q, want)];
-    return c && (c.m || 1) === MODEL && Date.now() - c.at < maxDays * 86400000 ? c : null;
+    return c && upToDate(c) && Date.now() - c.at < maxDays * 86400000 ? c : null;
   }
   function put(q, want, e, s) {
     if (!e || e.est == null) return;
@@ -148,6 +158,6 @@
     }
     if (v0 < 29) store.set('cotesV', 29);
   } catch (_) {}
-  const api = { FRESH, MODEL, key, get, put, all, archived, remove, slim, safeSet, flush };
+  const api = { FRESH, MODEL, upToDate, key, get, put, all, archived, remove, slim, safeSet, flush };
   (root.VH = root.VH || {}).cotes = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -35,7 +35,7 @@ const cases = [
   ['Star Wars The Complete Saga Wii', 'unknown'],
   ['Broken Sword PS1', 'unknown'],
   ['Mario Kart 8 Deluxe Switch édition complète', 'unknown'],
-  ['Mario Kart 8 Deluxe Switch complet', 'unknown'],
+  ['Mario Kart 8 Deluxe Switch complet', 'complete'], // « complet » écrit par le vendeur : complet, notice non précisée
   ['La Boîte de Pandore', 'unknown'],
 ];
 for (const [title, expected] of cases) {

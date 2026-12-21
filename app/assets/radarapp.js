@@ -97,7 +97,7 @@
     let games = [], ship = null;
     if (w.kind === 'jeu') {
       if (!L.matchWhy(w.q, it.title).score) return { skip: 'autre article' };
-      games = [{ q: w.q, want: R.wantOf(it) }];
+      games = [{ q: w.q, want: R.wantOf(it, w.q) }];
     } else if (named(it)) {
       games = [{ q: V.cleanTitle(it.title), want: R.wantOf(it) }];
     } else {
@@ -105,8 +105,7 @@
       if (!rd.a) return rd.later ? { later: true } : { skip: rd.skip };
       const a = rd.a;
       ship = rd.ship;
-      const want = R.wantOf(it);
-      games = A.toLines(a).map((q) => ({ q, want }));
+      games = A.toLines(a).map((q) => ({ q, want: R.wantOf(it, q) }));
       if (!games.length) return { skip: 'aucun jeu reconnu' };
     }
     const es = await Promise.all(games.map((g) => gameValue(g.q, g.want, it.id, ctx))); // les sites limitent eux-mêmes le nombre de requêtes

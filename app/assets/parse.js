@@ -56,7 +56,7 @@
   }
 
   // PriceCharting : page produit (ids) ou tableau de résultats (classes). Prix $ → €.
-  const pcPrice = (h) => { const m = /([$€])\s*([\d.,]+)/.exec(txt(h)); if (!m) return null; const v = money(m[2]); return v == null ? null : m[1] === '$' ? Math.round(v * USD_EUR * 100) / 100 : v; };
+  const pcPrice = (h) => { const m = /([$€])\s*([\d.,]+)/.exec(txt(h)); if (!m) return null; const v = money(m[1] === '$' ? m[2].replace(/,/g, '') : m[2]); return v == null ? null : m[1] === '$' ? Math.round(v * USD_EUR * 100) / 100 : v; };
   function pricecharting(html) {
     const h = String(html);
     const byId = (id) => { const m = new RegExp(`id="${id}"[\\s\\S]{0,400}?class="price[^"]*"[^>]*>([^<]+)<`).exec(h); return m ? pcPrice(m[1]) : null; };

@@ -133,7 +133,7 @@
       while (next < a.jeux.length) {
         const k = next++;
         const { q, want } = A.toQuery(a.jeux[k]);
-        a.cotes[k] = await estimateFor(q, want || st.want, it.id);
+        a.cotes[k] = await estimateFor(q, want || L.wantFor(q, st.want), it.id);
         if (st.open && st.open.id === it.id) renderSheet();
       }
     };
@@ -141,14 +141,14 @@
     aiSet(it.id, a);
     if (a.jeux.length === 1 && st.open && st.open.id === it.id) {
       const { q, want } = A.toQuery(a.jeux[0]);
-      st.eq = q; if (want) st.want = want; st.est = a.cotes[0];
+      st.eq = q; if (want) { st.want = want; st.wantSet = true; } st.est = a.cotes[0];
       renderSheet();
     }
   }
   function openItem(id) {
     const it = st.items.find((x) => String(x.id) === String(id)) || st.extra[id];
     if (!it) return;
-    st.open = it; st.est = null;
+    st.open = it; st.est = null; st.wantSet = false;
     st.eq = V.cleanTitle(it.title);
     shownPhotos = null; // nouvelle ouverture : fiche refaite entière (photos au début)
     renderSheet();
@@ -159,12 +159,14 @@
   function closeItem() { st.open = null; $('vsheet').hidden = true; }
 
   // ------------------------------------------------------------ estimation (mêmes sources et calcul que Prix)
+  // État coté : celui choisi pour cette fiche ; sinon cartouche sans boîte sur Game Boy, GBA, N64… quand le titre n'en parle pas.
+  const wantNow = () => (st.wantSet || !st.open ? st.want : L.wantFor(`${st.eq} ${st.open.title || ''}`, st.want));
   async function estimate() {
     const it = st.open, name = st.eq.trim();
     if (!it || name.length < 3) return;
     st.ebusy = true; st.est = null; renderSheet();
     // Objet hors jeu vidéo (vêtement, électronique…) : estimateur Tout Vinted (même marque, même état).
-    st.est = !L.platformOf(name).length && VH.estimUI ? await VH.estimUI.forSheet(name, it, st.detail[it.id]) : await estimateFor(name, st.want, it.id);
+    st.est = !L.platformOf(name).length && VH.estimUI ? await VH.estimUI.forSheet(name, it, st.detail[it.id]) : await estimateFor(name, wantNow(), it.id);
     st.ebusy = false; renderSheet();
   }
   // opt.tag : onglet demandeur (priorité des requêtes, 'srch' par défaut).
@@ -269,7 +271,7 @@
     let out = `<div class="sform vest">
       <div class="l" style="margin:0">Estimer la revente</div>
       <input id="veq" value="${esc(st.eq)}" placeholder="Nom à coter (ex. Mario Kart 8 Switch)" aria-label="Nom à coter">
-      <div class="row">${game ? `<select id="vwant" aria-label="État"><option value="cib" ${st.want === 'cib' ? 'selected' : ''}>Complet</option><option value="loose" ${st.want === 'loose' ? 'selected' : ''}>Jeu seul</option><option value="neuf" ${st.want === 'neuf' ? 'selected' : ''}>Neuf scellé</option></select>` : ''}
+      <div class="row">${game ? `<select id="vwant" aria-label="État"><option value="cib" ${wantNow() === 'cib' ? 'selected' : ''}>Complet</option><option value="loose" ${wantNow() === 'loose' ? 'selected' : ''}>Jeu seul</option><option value="neuf" ${wantNow() === 'neuf' ? 'selected' : ''}>Neuf scellé</option></select>` : ''}
         <button class="btn wide" data-vest="1" ${st.ebusy ? 'disabled' : ''}>${st.ebusy ? '<span class="spin">↻</span> Estimation…' : 'Estimer'}</button></div>
       ${game ? '' : '<div class="p mu" style="font-size:13px">Jeu vidéo : ajoute la console au nom (PS4, Switch, DS…). Autre article : comparé aux annonces Vinted de la même marque, dans le même état.</div>'}`;
     if (st.est) {
@@ -373,14 +375,14 @@
   $('vsheet').addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-vclose]')) closeItem();
-    else if (t.closest('[data-vest]')) { st.eq = $('veq').value; if ($('vwant')) st.want = $('vwant').value; estimate(); }
+    else if (t.closest('[data-vest]')) { const w = $('vwant') && $('vwant').value; if (w && w !== wantNow()) { st.want = w; st.wantSet = true; } st.eq = $('veq').value; estimate(); }
     else if (t.closest('[data-vkey]')) { const k = $('vkey').value.trim(); if (!A.validKey(k)) { $('vkey').focus(); return; } A.setKey(k); st.keyForm = false; renderSheet(); render(); queueVague(st.items); autoAi(st.open); }
     else if (t.closest('[data-vkeycancel]')) { st.keyForm = false; renderSheet(); }
     else if (t.closest('[data-vkeyedit]')) { st.keyForm = true; renderSheet(); }
     else if (t.closest('[data-vai]')) runAi(st.open);
     else if (t.closest('[data-vuse]')) {
       const a = aiGet(st.open.id), k = t.closest('[data-vuse]').dataset.vuse;
-      if (k === 'obj') st.eq = a.objet; else { const { q, want } = A.toQuery(a.jeux[+k]); st.eq = q; if (want) st.want = want; if (a.cotes && a.cotes[+k] && !a.cotes[+k].busy) st.est = a.cotes[+k]; }
+      if (k === 'obj') st.eq = a.objet; else { const { q, want } = A.toQuery(a.jeux[+k]); st.eq = q; if (want) { st.want = want; st.wantSet = true; } if (a.cotes && a.cotes[+k] && !a.cotes[+k].busy) st.est = a.cotes[+k]; }
       renderSheet();
     }
     else if (t.closest('[data-vstock]') && VH.stock) {

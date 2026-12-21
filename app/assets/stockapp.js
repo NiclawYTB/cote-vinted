@@ -45,7 +45,7 @@
   async function recoteOne(it) {
     const game = L.platformOf(it.name).length > 0;
     const q = game ? it.name.toLowerCase() : S.normQuery(it.name) || it.name.toLowerCase();
-    const want = store.get('lcond', 'cib');
+    const want = L.wantFor(it.name, store.get('lcond', 'cib'));
     const res = {};
     await Promise.all(['vinted', 'lbc', 'ebay', 'pricecharting', 'micromania'].map(async (id) => {
       const src = C.SOURCES.find((s) => s.id === id);

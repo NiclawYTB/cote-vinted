@@ -56,9 +56,16 @@
   const MANY = /\b(x ?[2-9]|[2-9] ?x|[2-9] (nunchuk|wiimote|joycon|manettes?)|paire|nunchuks|manettes|wiimotes)\b/;
   // Versions étrangères : écartées sauf si la recherche les demande (une version FR se vend mieux en France).
   // Mots de langue courts des annonces européennes (« PAL ITA », « ENG ») compris. Une annonce qui dit aussi « FR » / « multi » reste gardée.
-  const FOREIGN = new RegExp('\\b(' + ['jap', 'japonais', 'japonaise', 'japan', 'japanese', 'jp', 'jpn', 'import', 'ntsc', 'version us', 'us version', 'usa', 'americaine?',
-    'anglais', 'anglaise', 'english', 'uk', 'asia', 'asiatique', 'chinois', 'chinoise', 'coreen(ne)?', 'korean', 'allemand', 'allemande', 'deutsch', 'german', 'italien',
-    'italienne', 'italian', 'italiano', 'espagnol', 'espagnole', 'spanish', 'espanol', 'tedesco', 'inglese', 'ingles', 'aleman', 'ita', 'esp', 'eng', 'ger', 'deu'].join('|') + ')\\b');
+  const words = (list) => new RegExp('\\b(' + list.join('|') + ')\\b');
+  const FAR = ['jap', 'famicom', 'japonais', 'japonaise', 'japan', 'japanese', 'jp', 'jpn', 'import', 'ntsc', 'version us', 'us version', 'usa', 'americaine?', 'asia', 'asiatique', 'chinois', 'chinoise',
+    'coreen(ne)?', 'korean'];
+  const FOREIGN = words([...FAR, 'anglais', 'anglaise', 'english', 'uk', 'allemand', 'allemande', 'deutsch', 'german', 'italien', 'italienne', 'italian', 'italiano', 'espagnol', 'espagnole',
+    'spanish', 'espanol', 'tedesco', 'inglese', 'ingles', 'aleman', 'ita', 'esp', 'eng', 'ger', 'deu']);
+  // Switch : une cartouche européenne contient toutes les langues (« PAL ITA » = même jeu). Seules les versions
+  // japonaises, américaines ou asiatiques restent écartées.
+  const FOREIGN_SWITCH = words(FAR), onSwitch = (p) => p === 'switch' || p === 'switch2';
+  // Annonces d'achat ou d'échange (« Je recherche… ») : leur prix ne veut rien dire.
+  const WANTED = /\b(je|on) (re)?cherche\b|^(re)?cherche\b|^(j )?achete\b|^(suche|cerco|busco|looking for|wanted)\b|^echange\b.*\bcontre\b/;
   const FRENCH = /\b(fr|fra|francais|francaise|vf|multi|multilingue|multilangues?)\b/;
   const RARE = /\b(collector|collectors|limit[ée]e?|limited|big ?box|steelbook|edition speciale|special edition|premium|deluxe box|day ?one|neuf sous blister|scelle)\b/;
   const BUDGET = /\b(platinum|essentials|player'?s? choice|nintendo selects|classics|best of|budget)\b/;
@@ -89,7 +96,17 @@
   // Les deux textes passent par Q.analyze : pluriel / féminin (noir = noire), abréviations (GTA, MK8, BOTW), chiffres romains
   // (VII = 7), noms de versions Pokémon en 5 langues (Noire = Black = Nera…), titres français / anglais (Lapins Crétins = Rabbids).
   // Faute de frappe dans la recherche (« Minceaft ») : si rien ne correspond, on réessaie avec la recherche corrigée (Q.fix).
+  // Résultat gardé en mémoire : la même annonce est comparée plusieurs fois (tri des états, cote complet, cote jeu seul, et à
+  // chaque nouvelle réponse d'un site). Le résultat n'est jamais modifié par ceux qui le lisent.
+  const MATCH = new Map();
   function matchWhy(query, title, item) {
+    if (typeof query !== 'string' || typeof title !== 'string') return matchNow(query, title, item);
+    const k = query + '\n' + title + '\n' + ((item && item.size) || '');
+    let r = MATCH.get(k);
+    if (!r) { if (MATCH.size >= 4000) MATCH.clear(); r = matchNow(query, title, item); MATCH.set(k, r); }
+    return r;
+  }
+  function matchNow(query, title, item) {
     if (typeof query === 'string' && Q.stripLabel) { query = Q.stripLabel(query); if (typeof title === 'string') title = Q.stripLabel(title); }
     const r = matchOne(query, title, item);
     if (r.score || r.why !== 'autre jeu' || typeof query !== 'string') return r;
@@ -111,7 +128,8 @@
     if (junk && !qc.includes(junk[1])) return { score: 0, why: /^lots?$/.test(junk[1]) ? 'lot' : 'accessoire / console' };
     const off = Q.offTopic(qc, ct, item, tp); // vêtement, carte Pokémon, peluche, boîte vide, HS, copie, accessoire
     if (off) return { score: 0, why: off };
-    const foreign = ct.match(FOREIGN);
+    if (WANTED.test(ct) && !WANTED.test(qc)) return { score: 0, why: 'annonce de recherche' };
+    const foreign = ct.match(qp.length && qp.every(onSwitch) ? FOREIGN_SWITCH : FOREIGN);
     if (foreign && !qc.includes(foreign[1]) && !FRENCH.test(ct)) return { score: 0, why: 'version étrangère' };
     // Nom italien / espagnol / allemand d'un Pokémon GB, GBA ou DS (cartouche dans une seule langue).
     if (ta.foreign && !qa.foreign && (tp.length ? tp : qp).some((p) => Q.ONE_LANG.has(p))) return { score: 0, why: 'version étrangère' };
@@ -120,6 +138,7 @@
     if (qa.nums.some((n) => !ta.nums.includes(n)) || Q.sequel(qa, ta)) return { score: 0, why: 'autre épisode' };
     // Autre version (Noire ≠ Blanche, Lune ≠ Ultra-Lune), autre sous-titre (Twilight Princess ≠ Skyward Sword), jeu dérivé.
     if (Q.otherVersion(qa, ta) || Q.spinOff(qa, ta)) return { score: 0, why: 'autre jeu' };
+    if (/\bmario 3d\b/.test(ct) && /\bmario world\b/.test(qc)) return { score: 0, why: 'autre jeu' }; // « Super Mario World » ≠ « Super Mario 3D World »
     if (Q.bundle(qa, ct, PLATS, NOISE)) return { score: 0, why: 'lot' }; // « Minecraft + Mario Kart 8 »
     // Mots du nom retrouvés (à une faute de frappe près : « Mincraft », « Twiligth ») ; préfixes de série facultatifs.
     const opt = Q.optional(qa, ta);
@@ -173,14 +192,29 @@
   const CIB = /\b(complet|complete|completo|completa|komplett|compleet|cib|boxed|in box|avec notice|boite et notice|boite notice|en boite|con scatola|con caja|mit ovp|in ovp|met doos|com caixa|with manual|with booklet|complete in box)\b/;
   const NO_MANUAL = /\b(complet sans notice|complet sans manuel|boite sans notice|boite sans manuel|complete without notice|complete without manual|complete no manual|without manual|no manual|manual not included|sans notice)\b/;
   const WITH_MANUAL = /\b(boite et notice|boite notice|avec notice|avec manuel|with manual|with booklet|complete in box|cib)\b/;
-  const NOT_COND = /\b(boite de pandore|saga complete|complete saga|edition complete|complete edition|broken sword|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule)\b/g;
+  // Sans sa boîte, quelle que soit la tournure (« loose », « sans notice ni boîte », « sans sa boîte », « jeu uniquement »).
+  const NO_BOX = /\b(sans|pas de|without|no)( (la|sa|le|son|the|notice|manuel|jaquette|et|ni|sans))* (boite|boitier|box|case)\b|\b(loose|jeu uniquement)\b|\b(juste|seulement|uniquement) (le |la )?(jeu|cartouche|cd|disque)\b/;
+  // Titre qui commence par « Boîte… » sans parler du jeu : la boîte vendue seule (« Boîte set Mario Kart 8 Deluxe », 8 €).
+  const BOX_FIRST = /^ (la |une )?(boite|boitier)\b(?!.*\b(jeu|cartouche|cd|disque|dvd|complet|complete|game)\b)/;
+  // Vendu dans sa boîte (« avec boîtier », « + boîte », « dans sa boîte ») : complet, une boîte Switch n'a pas de notice.
+  const IN_BOX = /(\+|\b(avec|dans|en|et|with|in|con|mit|met|com)) ((sa|son|la|le|the|its|originale?) )*(boite|boitier|box|case|caja|scatola|custodia|hulle|ovp|originalhulle|doos|caixa)\b|\b(boite|boitier) (inclus|incluse|compris|comprise|d origine)\b/;
+  const NOT_COND = /\b(boite de pandore|(saga|edition|collection|trilogie|version) complete|complete (saga|edition|collection|trilogy)|broken sword|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule|pokedex( national)? complete?)\b/g;
+  const COND_SEEN = new Map(); // même raison que MATCH
   function classifyCondition(title, status) {
+    if (typeof title !== 'string') return classifyNow(title, status);
+    const k = title + '\n' + (status || '');
+    let c = COND_SEEN.get(k);
+    if (!c) { if (COND_SEEN.size >= 4000) COND_SEEN.clear(); c = classifyNow(title, status); COND_SEEN.set(k, c); }
+    return c;
+  }
+  function classifyNow(title, status) {
     const raw = ' ' + fold(title).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').replace(NOT_COND, ' ') + ' ';
     const st = fold(status || '');
     const t = raw + ' ' + st.replace(/[^a-z0-9 ]+/g, ' ') + ' ';
     if (BOX_EMPTY.test(t)) return 'box_empty';
-    if (BOX_ONLY.test(t)) return 'box_only';
+    if (BOX_ONLY.test(t) || BOX_FIRST.test(raw)) return 'box_only';
     if (DAMAGE.test(t)) return 'damaged';
+    if (NO_BOX.test(t)) return CARTRIDGE.test(t) ? 'cartridge_only' : DISC.test(t) ? 'disc_only' : 'game_only';
     if (NO_MANUAL.test(t)) return 'complete_no_manual';
     if (INCOMPLETE.test(t)) return 'incomplete';
     if (NEUF.test(t) || /neuf avec etiquette/.test(st) || /\bneuf\b/.test(raw.replace(/\b(comme|etat|quasi|presque|tres bon etat|tbe) neuf\b/g, ' '))) return 'sealed';
@@ -191,7 +225,9 @@
     if (LOOSE.test(t)) return 'game_only';
     const t2 = t.replace(/\b\d+ ?(cd|disques?|discs?|dvd|disco)\b/g, ' ');
     if (SUPPORT.test(t2)) return BOX.test(t2) ? 'complete_no_manual' : 'game_only';
-    if (BOX.test(t2) && !CIB.test(t2)) return 'incomplete';
+    // « complet » seul ou boîte présente : complet, sans savoir s'il y a la notice. « boîte » sans autre précision : on ne sait pas.
+    if (CIB.test(t2) || IN_BOX.test(' ' + fold(title).replace(/\+/g, ' + ').replace(/[^a-z0-9+]+/g, ' ').replace(NOT_COND, ' ') + ' ')) return 'complete';
+    if (BOX.test(t2) && !/\b(boite|boitier|box|case)\b/.test(t2)) return 'incomplete';
     return 'unknown';
   }
   // Adaptateur historique : l'estimateur continue à recevoir cib / loose / neuf / null.
@@ -199,12 +235,31 @@
     const c = classifyCondition(title, status);
     if (c === 'sealed') return 'neuf';
     if (['game_only', 'cartridge_only', 'disc_only'].includes(c)) return 'loose';
-    if (['complete_with_manual', 'complete_no_manual'].includes(c)) return 'cib';
+    if (['complete', 'complete_with_manual', 'complete_no_manual'].includes(c)) return 'cib';
     return null;
   }
   const CONDITION_REJECT = { box_empty: 'boîte vide', box_only: 'boîte seule', damaged: 'cassé / HS / pour pièces', incomplete: 'incomplet' };
   // Garder l'annonce pour l'état voulu ? (non précisé = gardé pour « complet », écarté pour « seul » et « neuf »)
   const condOk = (want, c) => (!want ? true : want === 'cib' ? c !== 'loose' && c !== 'neuf' : c === want);
+
+  // Consoles à boîte en carton : la boîte a le plus souvent disparu, une annonce sans précision est la cartouche seule.
+  // Prix demandés sur Leboncoin (sept. à déc. 2026), sans précision contre « complet » : Pokémon Émeraude 110 / 350 €,
+  // Pokémon Rouge 40 / 230 €, Super Mario 64 20 / 70 €, Mario Kart 64 30 / 80 €. Avant, ces annonces comptaient comme
+  // complètes : la cote du complet était celle de la cartouche, et la cote « sans boîte » n'en gardait encore que 60 %.
+  const CARTON = new Set(['gb', 'gbc', 'gba', 'nes', 'snes', 'n64']);
+  const isCarton = (q) => platformOf(q).some((x) => CARTON.has(x)) && !isAcc(q);
+  const SAYS_BOX = /\b(complete?|completo|cib|boite|boitier|boxed|ovp|scatola|caja)\b/;
+  // État d'une annonce pour le jeu cherché : comme condOf, mais jamais « non précisé » sur ces consoles.
+  function stateOf(query, title, status) {
+    const c = condOf(title, status);
+    if (c === 'neuf' || c === 'loose' || !isCarton(query)) return c;
+    return SAYS_BOX.test(fold(title).replace(/[^a-z0-9]+/g, ' ').replace(NOT_COND, ' ')) ? 'cib' : 'loose';
+  }
+  // État à coter quand il vient du réglage par défaut (Lot, Stock, Recherche) : sur ces consoles, « complet » seulement si
+  // le nom parle de la boîte. Sinon une cartouche à 90 € serait cotée 315 € et le lot payé trop cher.
+  function wantFor(query, want) {
+    return (want || 'cib') === 'cib' && isCarton(query) && stateOf(query, query) !== 'cib' ? 'loose' : want || 'cib';
+  }
 
   const med = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const r2 = (n) => Math.round(n * 100) / 100;
@@ -270,13 +325,14 @@
 
   // Annonces Vinted / LBC / eBay : uniquement celles qui correspondent (pas de repli sur tout).
   // want = état voulu ('cib' | 'loose' | 'neuf' | null). Renvoie aussi les raisons d'exclusion.
-  function strictStats(query, items, want, noGuess) {
+  // refs = annonces de tous les sites qui disent leur état (condRefs) ; sans refs, celles de cette liste.
+  function strictStats(query, items, want, noGuess, refs) {
     const all = (items || []).filter((i) => Number.isFinite(i.price) && i.price > 0);
     const out = {}, good = [], acc = isAcc(query), seq = [];
     for (const i of all) {
       const m = matchWhy(query, i.title, i);
       const detail = classifyCondition(i.title, i.cond);
-      const c = condOf(i.title, i.cond);
+      const c = stateOf(query, i.title, i.cond);
       const why = CONDITION_REJECT[detail] || m.why || ((acc ? (want === 'neuf' ? c === 'neuf' : c !== 'neuf') : condOk(want, c)) ? null : 'autre état');
       if (why) { out[why] = (out[why] || 0) + 1; if (why === 'autre épisode') seq.push(i.title); }
       else good.push({ ...i, rel: m.score, c });
@@ -294,7 +350,7 @@
         if (r.n >= 2) return { ...r, guessed: best[0] };
       }
     }
-    cibSplit(query, good, want, acc, out);
+    if (want === 'cib' && !acc) cibSplit(query, good, out, refs || condRefs(query, [items]));
     good.sort((a, b) => a.price - b.price);
     const favs = good.map((i) => i.fav).filter(Number.isFinite);
     const extra = { total: all.length, out, fav: favs.length ? r2(favs.reduce((a, v) => a + v, 0) / favs.length) : null };
@@ -315,24 +371,36 @@
     // Moins de 3 annonces : comportement historique conservé, sans prétendre à une robustesse statistique.
     return { med: r2(med(p)), q1: Math.min(...p), q3: Math.max(...p), n: good.length, items: good, weak: true, method: 'fallback', ...extra };
   }
-  // Complet voulu : une annonce sans état précisé compte comme complète… sauf si les annonces « complet » explicites
-  // (3 au moins) sont nettement plus chères (médiane des non précisées < 70 % de la leur). En rétro surtout,
-  // « Super Mario 64 N64 » tout court est le plus souvent la cartouche seule (35 € contre 100 € complet) : ces annonces
-  // tiraient la cote du complet vers le prix du jeu seul. On écarte alors les non précisées sous 70 % du prix des complètes.
+  // Complet voulu : une annonce sans état précisé compte comme complète… sauf si son prix est celui d'un jeu seul.
+  // En rétro surtout, « Super Mario 64 N64 » tout court est le plus souvent la cartouche seule (35 € contre 100 € complet) :
+  // ces annonces tiraient la cote du complet vers le prix du jeu seul. On écarte les non précisées sous une limite tirée des
+  // annonces qui disent leur état, sur tous les sites : 70 % des complètes, ou à mi-chemin entre complètes et jeux seuls si
+  // les jeux seuls valent moins de la moitié. Sans aucune complète : 1,3 fois le jeu seul, vieilles cartouches seulement
+  // (sur Switch, un jeu seul vaut presque un complet).
   // Les complètes « collector / édition limitée… » ne servent pas de référence (sauf si on cherche cette édition).
   // good est modifiée sur place ; les annonces retirées sont comptées dans out (« Annonces écartées » de l'appli).
-  const CIB_SPLIT = 0.7;
-  function cibSplit(query, good, want, acc, out) {
-    if (want !== 'cib' || acc) return;
+  const CIB_SPLIT = 0.7, OLD_CART = new Set(['nes', 'snes', 'n64', 'gb', 'gbc', 'gba', 'ds', 'megadrive', 'mastersystem', 'gamegear']);
+  // Prix des annonces du jeu qui disent leur état : ex = « complet », lo = « jeu seul ». top = au-delà, prix absurde
+  // (8 fois le prix courant du jeu) : une seule annonce « complet » à 999 € suffirait sinon à fausser la limite.
+  function condRefs(query, lists) {
     const rare = RARE.test(canon(query));
-    const ex = good.filter((i) => i.c === 'cib' && (rare || !RARE.test(canon(i.title)))).map((i) => i.price);
+    const rows = lists.flatMap((l) => l || []).filter((i) => i.price > 0 && gameMatch(query, i.title)).sort((a, b) => a.price - b.price);
+    const top = rows.length ? rows[(rows.length - 1) >> 1].price * 8 : 0;
+    const of = (c) => rows.filter((i) => i.price <= top && stateOf(query, i.title, i.cond) === c);
+    return { ex: of('cib').filter((i) => rare || !RARE.test(canon(i.title))).map((i) => i.price), lo: of('loose').map((i) => i.price), top };
+  }
+  function cibSplit(query, good, out, refs) {
+    const old = platformOf(query).some((p) => OLD_CART.has(p)); // ailleurs (Switch, disques), presque tout est complet : 3 références au moins
+    const E = refs.ex.length >= (old ? 1 : 3) ? med(refs.ex) : null, X = refs.lo.length >= 2 ? med(refs.lo) : null;
+    let lim = 0;
+    if (E) lim = E * Math.min(CIB_SPLIT, X && X < E ? Math.sqrt(X / E) : 1);
+    else if (X && old) lim = X * 1.3;
     const un = good.filter((i) => i.c == null).map((i) => i.price);
-    if (ex.length < 3 || !un.length) return;
-    const lim = med(ex) * CIB_SPLIT;
-    if (med(un) >= lim) return;
+    if (!old && un.length && med(un) >= lim) return; // Switch, disques : quelques annonces bon marché ne sont pas des jeux sans boîte
     const keep = good.filter((i) => i.c != null || i.price >= lim);
-    if (keep.length < good.length) out['sans doute sans boîte'] = (out['sans doute sans boîte'] || 0) + good.length - keep.length;
-    good.splice(0, good.length, ...keep);
+    if (keep.length === good.length) return;
+    out['sans doute sans boîte'] = (out['sans doute sans boîte'] || 0) + good.length - keep.length;
+    good.splice(0, good.length, ...keep.filter((i) => i.price <= refs.top));
   }
 
   // Micromania : prix d'occasion de préférence (magasin pro = point de comparaison, pas un prix de revente).
@@ -416,14 +484,14 @@
     else if (sold != null) { est = sold * 0.85; basis = 'ventes réussies seulement (−15 %)'; }
     if (est != null && ask != null) est = Math.min(est, ask); // on ne vend pas plus cher que la concurrence
     if (est != null && ok(s.mm) && s.mm.used) est = Math.min(est, s.mm.med * 0.8); // un particulier vend sous le prix magasin
-    // Forte concurrence (25 annonces ou plus) : passer sous le bas du marché Vinted (Q1 −10 %)… seulement si le marché
-    // est saturé : accessoire, pas de ventes réussies connues, ou ventes réussies sous le prix des moins chères.
-    // Un jeu très demandé (Minecraft Switch : 47 annonces mais vendu ≈ 16 €, au-dessus du bas du marché) garde sa cote.
+    // Accessoires très nombreux (25 annonces ou plus : Wiimotes, Nunchuks…) : passer sous le bas du marché Vinted (Q1 −10 %).
+    // Plus appliqué aux jeux : la cote sautait d'un coup (Mario Kart 8 Deluxe : 32 € avec des ventes à 31,40 €, 29 € à 31,30 €),
+    // et 25 annonces ne veulent pas dire que le jeu se vend mal. « Forte concurrence » reste affiché, sans changer le prix.
     const nAsk0 = askers.reduce((a, k) => a + s[k].n, 0);
     const lowSrc = askers.includes('vinted') && !s.vinted.weak ? [s.vinted] : askers.map((k) => s[k]).filter((x) => !x.weak);
     const low = lowSrc.length ? Math.min(...lowSrc.map((x) => x.q1)) : null;
     const saturated = isAcc(query) || sold == null || (low != null && sold < low * 0.95);
-    if (est != null && nAsk0 >= 25 && low != null && saturated) est = Math.min(est, low * 0.9);
+    if (est != null && nAsk0 >= 25 && low != null && isAcc(query)) est = Math.min(est, low * 0.9);
 
     const flags = [];
     const sources = askers.length + solds.length;
@@ -472,22 +540,24 @@
   // Les annonces disent rarement « jeu seul » : avec peu d'annonces explicites, la cote « seul » se retrouvait calculée
   // sur des annonces complètes (eBay, Leboncoin) et sortait aussi chère que le complet.
   // Règle : jeu seul = cote complet × rapport seul/complet (celui de PriceCharting pour ce jeu s'il donne les deux prix,
-  // sinon 0,6 pour une cartouche, 0,5 pour un disque). Avec beaucoup d'annonces « seul » explicites, leur cote est gardée,
-  // mais jamais au-dessus de 90 % du complet.
+  // sinon 0,3 pour une console à boîte en carton, 0,6 pour une autre cartouche, 0,5 pour un disque). Avec beaucoup
+  // d'annonces « seul » explicites, leur cote est gardée, mais jamais au-dessus de 90 % du complet.
   const CART = new Set(['ds', '3ds', 'gba', 'gbc', 'gb', 'switch', 'switch2', 'n64', 'snes', 'nes', 'megadrive', 'mastersystem', 'gamegear', 'vita']);
   function looseRatio(query, sCib) {
     const pc = sCib && sCib.pc && sCib.pc.pc;
-    if (pc && pc.loose > 0 && pc.cib > 0) return { r: Math.min(0.85, Math.max(0.35, pc.loose / pc.cib)), from: 'PriceCharting' };
+    if (pc && pc.loose > 0 && pc.cib > 0) return { r: Math.min(0.85, Math.max(0.15, pc.loose / pc.cib)), from: 'PriceCharting' };
+    if (isCarton(query)) return { r: 0.3, from: 'cartouche, boîte en carton' };
     return platformOf(query).some((x) => CART.has(x)) ? { r: 0.6, from: 'cartouche' } : { r: 0.5, from: 'disque' };
   }
   const LOOSE_MIN = 6; // annonces « jeu seul » explicites pour se fier à leur seule cote
+  const LOOSE_MIN_CARTON = 3; // boîte en carton : le rapport seul / complet varie trop (0,17 à 0,38), 3 annonces valent mieux
   function fixLoose(query, eL, sL, eC, sC) {
     if (!eC || eC.est == null) return eL;
     const n = ['vinted', 'lbc', 'ebay'].reduce((a, k) => a + ((sL[k] && sL[k].n) || 0), 0);
     const { r, from } = looseRatio(query, sC);
     const derived = Math.max(0.5, floorStep(eC.est * r));
     const cap = floorStep(eC.est * 0.9);
-    if (eL.est != null && n >= LOOSE_MIN) return eL.est > cap ? { ...eL, est: cap, flags: [...eL.flags, 'plafonné à 90 % du complet'] } : eL;
+    if (eL.est != null && n >= (isCarton(query) ? LOOSE_MIN_CARTON : LOOSE_MIN)) return eL.est > cap ? { ...eL, est: cap, flags: [...eL.flags, 'plafonné à 90 % du complet'] } : eL;
     const pct = Math.round(r * 100);
     // Cote déduite : un cran de confiance en moins que le complet (« élevée » → « moyenne » ; « moyenne » → « faible »
     // si le rapport est celui par défaut, pas celui du jeu chez PriceCharting).
@@ -498,7 +568,8 @@
   // Stats d'un état à partir des annonces brutes des sites (raw = { vinted, lbc, ebay, pricecharting, micromania } : listes d'annonces).
   function statsFor(query, raw, want) {
     const s = {};
-    for (const id of ['vinted', 'lbc', 'ebay']) if (raw[id]) s[id] = strictStats(query, raw[id], want);
+    const refs = condRefs(query, ['vinted', 'lbc', 'ebay'].map((id) => raw[id]));
+    for (const id of ['vinted', 'lbc', 'ebay']) if (raw[id]) s[id] = strictStats(query, raw[id], want, false, refs);
     if (raw.pricecharting) s.pc = pcPick(query, raw.pricecharting, want);
     if (raw.micromania && want !== 'neuf') s.mm = mmStats(query, raw.micromania);
     return s;
@@ -511,6 +582,8 @@
       const sC = statsFor(query, raw, 'cib');
       e = fixLoose(query, e, s, estimate(query, sC), sC);
     }
+    if (e.est != null && isCarton(query)) e.flags.push(want === 'loose' ? 'cartouche sans boîte' : want === 'cib' ? 'avec sa boîte en carton' : '');
+    e.flags = e.flags.filter(Boolean);
     return { e, s };
   }
 
@@ -537,7 +610,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { estimateWant, statsFor, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
+  const api = { estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

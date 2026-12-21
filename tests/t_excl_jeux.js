@@ -23,7 +23,8 @@ let id = 5000;
 // Date de mise en ligne lue comme sur Vinted (timestamp de la photo, en secondes) : annonces de 1 à 12 jours.
 const mk = (title, p) => ({ id: id++, title, price: { amount: String(p), currency_code: 'EUR' }, status: 'Très bon état', favourite_count: 4, url: '/items/' + id, photo: { url: 'https://img/x.jpg', high_resolution: { timestamp: Math.round((Date.now() - (1 + (id % 12)) * 86400000) / 1000) } } });
 const GOOD = [34, 35, 36, 37, 38, 35, 36, 37].map((p) => mk('Mario Kart 8 Deluxe Switch complet', p));
-const RAYE = [24, 25, 26, 25].map((p) => mk('Mario Kart 8 Deluxe Switch envoi rapide', p));
+// (28 à 30 € : à 24–26 €, sous 70 % des « complet », elles sont déjà écartées comme « sans doute sans boîte » avant les mots exclus)
+const RAYE = [28, 29, 30, 29].map((p) => mk('Mario Kart 8 Deluxe Switch envoi rapide', p));
 let vintedCalls = 0;
 w.Native = {
   vinted: (rid) => { vintedCalls++; setTimeout(() => w.NativeCb(rid, JSON.stringify({ status: 200, body: JSON.stringify({ items: [...GOOD, ...RAYE] }) })), 5); },

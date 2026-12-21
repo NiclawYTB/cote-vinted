@@ -6,15 +6,24 @@ La classification détaillée est exposée par `VH.lot.classifyCondition(titre, 
 |---|---|---|---|
 | `complete_with_manual` | complet avec boîte et notice / boxed with manual | `cib` | gardé en complet |
 | `complete_no_manual` | complet sans notice / complete without manual | `cib` | gardé en complet |
-| `box_only` | boîte seule / box only | aucune | exclu |
+| `complete` | complet, avec boîte, + boîtier, dans sa boîte (notice non précisée ; une boîte Switch n'en contient pas) | `cib` | gardé en complet, sert de référence pour repérer les jeux seuls non signalés |
+| `box_only` | boîte seule, titre qui commence par « Boîte… » sans parler du jeu / box only | aucune | exclu |
 | `box_empty` | boîte vide / empty box | aucune | exclu |
-| `game_only` | jeu seul / game only | `loose` | jeu seul uniquement |
+| `game_only` | jeu seul, loose, sans notice ni boîte, sans sa boîte / game only | `loose` | jeu seul uniquement |
 | `cartridge_only` | cartouche seule / cartridge only | `loose` | jeu seul uniquement |
 | `disc_only` | disque seul / disc only | `loose` | jeu seul uniquement |
 | `sealed` | neuf sous blister / factory sealed | `neuf` | neuf uniquement |
 | `damaged` | cassé, HS, pour pièces / broken, faulty, for parts | aucune | exclu |
 | `incomplete` | incomplet / incomplete, missing parts | aucune | exclu |
 | `unknown` | état non précisé, vendu seul / sold separately | `null` | comportement historique conservé |
+
+## Consoles à boîte en carton (v42)
+
+Sur Game Boy, Game Boy Color, GBA, NES, Super Nintendo et N64, la boîte a le plus souvent disparu. `VH.lot.stateOf(jeu cherché, titre, statut)` y lit une annonce **sans précision comme une cartouche seule** (`loose`) ; il faut « complet », « boîte », « CIB »… dans le titre pour compter en complet. Ailleurs, `stateOf` = `condOf`.
+
+Prix demandés médians relevés sur Leboncoin (septembre à décembre 2026), sans précision contre « complet » : Pokémon Émeraude 110 / 350 €, Pokémon Rouge 40 / 230 €, Super Mario 64 20 / 70 €, Mario Kart 64 30 / 80 €. NES et Game Boy Color : règle étendue par analogie, sans relevé.
+
+`VH.lot.wantFor(jeu, état)` donne l'état à coter quand il vient du réglage par défaut (Prix, Lot, Stock, Recherche) : « sans boîte » sur ces consoles si le nom ne parle pas de la boîte. Sans cela, une cartouche à 90 € serait cotée au prix du complet et un lot payé trop cher.
 
 ## Correction des regex (PR #3)
 

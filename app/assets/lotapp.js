@@ -35,10 +35,12 @@
 
   // ------------------------------------------------------------ calcul
   const K = VH.cotes;
+  // État coté pour une ligne : celui choisi, sauf cartouche Game Boy, GBA, NES, Super Nintendo ou N64 sans mention de la boîte.
+  const wantOf = (row) => L.wantFor(row.query, $('lcond').value);
   function compute(row) {
     if (row.saved) return;
     const r = row.res, q = row.query, ok = (id) => r[id] && r[id].status === 'ok';
-    const want = $('lcond').value;
+    const want = wantOf(row);
     const raw = Object.fromEntries(IDS.filter(ok).map((id) => [id, r[id].items]));
     const { e, s } = L.estimateWant(q, raw, want); // jeu seul : déduit du complet si peu d'annonces « seul »
     row.s = s;
@@ -48,7 +50,7 @@
   }
   // Cote sauvegardée récente → reprise telle quelle, sans interroger les sites.
   function fromSave(row) {
-    const c = K.get(row.query, $('lcond').value);
+    const c = K.get(row.query, wantOf(row));
     if (!c) return false;
     row.saved = c; row.e = c.e; row.s = c.s; row.res = {};
     return true;
@@ -104,6 +106,12 @@
   const CONF = { 'élevée': '<i class="dot élevée"></i>', moyenne: '<i class="dot moyenne"></i>', faible: '<i class="dot faible"></i>' };
   const FLAG = { 'recherché': 'recherché', 'édition spéciale': 'édition spéciale', '1 à 3 € seulement': '1 à 3 €', 'données faibles': 'peu de données', 'aucune annonce fiable': 'pas de prix',
     'forte concurrence': 'concurrence', 'peu d\'offres': 'rare en vente', 'réédition éco (vaut moins)': 'réédition', 'neuf scellé ≫ occasion': 'neuf ≫ occasion' };
+  // Mentions d'une ligne. Boîte en carton : l'état retenu est toujours écrit, même pour une cote reprise de la sauvegarde.
+  const rowFlags = (r, e) => {
+    const fl = e.flags.map((f) => FLAG[f] || f), w = wantOf(r);
+    if (e.est != null && L.isCarton(r.query) && w !== 'neuf' && !fl.some((f) => /boîte/.test(f))) fl.push(w === 'loose' ? 'cartouche sans boîte' : 'avec sa boîte en carton');
+    return fl;
+  };
   const flagHtml = (f) => `<span class="flag">${esc(FLAG[f] || f)}</span>`;
 
   // Rendus groupés : les réponses des sites arrivent en rafale (cache, plusieurs voies) → un rendu par image au plus.
@@ -135,11 +143,12 @@
         <tbody>${rows.map((r, i) => {
           const e = r.e || { flags: [] };
           return `<tr data-i="${i}" class="${st.open === i ? 'sel' : ''}">
-            <td class="g">${esc(r.query)}${e.flags.length ? `<span class="fl">${esc(e.flags.map((f) => FLAG[f] || f).join(', '))}</span>` : ''}</td>
+            <td class="g">${esc(r.query)}${(() => { const fl = rowFlags(r, e); return fl.length ? `<span class="fl">${esc(fl.join(', '))}</span>` : ''; })()}</td>
             <td>${cell(r, 'vinted', r.s.vinted)}</td><td>${cell(r, 'lbc', r.s.lbc)}</td><td>${cell(r, 'micromania', r.s.mm)}</td>
             <td class="c">${e.est != null ? `${CONF[e.conf] || ''}<b>${eur(e.est)}</b>` : '<span class="mu">—</span>'}</td></tr>
             ${st.open === i ? `<tr class="det"><td colspan="5">${details(r)}</td></tr>` : ''}`;
         }).join('')}</tbody></table></div>
+      ${rows.some((r) => wantOf(r) !== $('lcond').value) ? '<div class="hint">Game Boy, GBA, NES, Super Nintendo et N64 : cotés sans boîte. Si la boîte en carton est là, ajoute « complet » après le nom.</div>' : ''}
       <div class="hint">Le point devant le prix indique la confiance : vert élevée, jaune moyenne, rouge faible. Une astérisque signale moins de 3 annonces, « neuf » qu'aucune fiche d'occasion n'a été trouvée chez Micromania. Touche une ligne pour le détail.</div>
       ${tot.priced ? `<div class="cote tot">
         <div class="l">Prix d'achat maximum du lot</div><div class="v">${eur(tot.maxBuy)}</div>
@@ -181,7 +190,7 @@
 
   // Vendre à l'unité ou en lot (v41) : trois façons de revendre, la conseillée en premier plan.
   function sellHtml() {
-    const c = LP.compare(st.rows.map((r) => ({ query: r.query, plat: r.plat, est: r.e ? r.e.est : null })), st.askLot, $('lcond').value);
+    const c = LP.compare(st.rows.map((r) => ({ query: r.query, plat: r.plat, est: r.e ? r.e.est : null, want: wantOf(r) })), st.askLot, $('lcond').value);
     if (!c.best) return '';
     const line = (o) => `<div class="trow${o.id === c.best ? ' big' : ''}"><span>${o.id === c.best ? '✓ ' : ''}${esc(o.label)}, ${o.count} annonce${o.count > 1 ? 's' : ''}<small class="mu"> · ${eur(o.perListing)} par annonce${o.profit != null ? ` · ${o.profit >= 0 ? '+' : ''}${eur(o.profit)}` : ''}</small></span><b>${eur(o.revenue)}</b></div>`;
     const order = [c.options.find((o) => o.id === c.best), ...c.options.filter((o) => o.id !== c.best)];
@@ -194,7 +203,7 @@
 
   // Plan de revente (une fois le lot acheté).
   function currentPlan() {
-    return LP.plan(st.rows.map((r) => ({ query: r.query, plat: r.plat, est: r.e ? r.e.est : null })), st.askLot, $('lcond').value);
+    return LP.plan(st.rows.map((r) => ({ query: r.query, plat: r.plat, est: r.e ? r.e.est : null, want: wantOf(r) })), st.askLot, $('lcond').value);
   }
   function planHtml() {
     const p = currentPlan();

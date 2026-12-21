@@ -27,11 +27,11 @@
     return [n, plat && plat !== '?' ? plat : '', COND[want] || ''].filter(Boolean).join(' – ');
   }
 
-  // rows : [{ query, plat, est }] ; cost : prix payé pour le lot ; want : état choisi.
+  // rows : [{ query, plat, est, want }] ; cost : prix payé pour le lot ; want : état choisi (celui de la ligne d'abord).
   function plan(rows, cost, want) {
     const solo = [], small = [];
     for (const r of rows) {
-      if (r.est != null && r.est >= SOLO_MIN) solo.push({ name: r.query, plat: r.plat, price: r.est, title: listingTitle(r.query, r.plat, want) });
+      if (r.est != null && r.est >= SOLO_MIN) solo.push({ name: r.query, plat: r.plat, price: r.est, title: listingTitle(r.query, r.plat, r.want || want) });
       else small.push(r);
     }
     solo.sort((a, b) => b.price - a.price);
@@ -55,7 +55,7 @@
         const sum = part.reduce((s, r) => s + (r.est != null ? r.est : 1), 0);
         const names = part.map((r) => listingTitle(r.query, r.plat, '').split(' – ')[0]);
         const price = part.length === 1 ? Math.max(1, Math.floor(sum)) : Math.max(5, Math.floor(sum * LOT_RATE));
-        lots.push({ plat, games: names, price, title: part.length === 1 ? listingTitle(part[0].query, plat, want) : `Lot de ${part.length} jeux ${plat === '?' ? '' : plat} : ${names.join(', ')}`.replace(/\s+/g, ' ') });
+        lots.push({ plat, games: names, price, title: part.length === 1 ? listingTitle(part[0].query, plat, part[0].want || want) : `Lot de ${part.length} jeux ${plat === '?' ? '' : plat} : ${names.join(', ')}`.replace(/\s+/g, ' ') });
       }
     }
     const revenue = solo.reduce((s, x) => s + x.price, 0) + lots.reduce((s, x) => s + x.price, 0);

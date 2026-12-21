@@ -137,9 +137,10 @@
       else if (P.isChallenge(r.html)) res = { status: 'blocked', url: site, why: 'vérification anti-robot' };
       else { const items = src.parse(r.html); res = { status: items.length ? 'ok' : 'empty', items, url: site }; }
     }
-    // Version allégée (40 annonces au plus, sans photo) pour ménager la mémoire. « Aucun résultat » (ex. Micromania
-    // pour un jeu rétro) est gardé pour le radar ; erreurs et blocages jamais.
-    if (res.status === 'ok') store.set(key, { at: Date.now(), res: { ...res, items: res.items.slice(0, 40).map(({ img, ...i }) => i) } });
+    // Version allégée (sans photo) pour ménager la mémoire, mais avec toutes les annonces de la page (96 au plus sur Vinted) :
+    // à 40, rouvrir le même jeu dans les 24 h donnait une autre cote. « Aucun résultat » (ex. Micromania pour un jeu rétro)
+    // est gardé pour le radar ; erreurs et blocages jamais.
+    if (res.status === 'ok') store.set(key, { at: Date.now(), res: { ...res, items: res.items.slice(0, 100).map(({ img, ...i }) => i) } });
     else if (res.status === 'empty') store.set(key, { at: Date.now(), res: { status: 'empty', items: [], url: res.url } });
     return res;
   }
@@ -147,6 +148,10 @@
   // ------------------------------------------------------------ état + calcul
   const st = { q: '', price: null, pcref: store.get('pcref', 'cib'), res: {}, out: {}, excluded: {}, exclusionWords: String(store.get('excl', '')), exclusionsEnabled: store.get('exclOn', true) !== false, open: null, busy: false };
   $('pcref').value = st.pcref;
+  // État choisi par l'utilisateur (base). Sur Game Boy, GBA, NES, Super Nintendo et N64, une recherche qui ne parle pas de la
+  // boîte est cotée « sans boîte » tant qu'il n'a pas choisi l'état pour elle (chosen) : la boîte en carton triple le prix.
+  let base = st.pcref, chosen = false;
+  function autoState() { const w = isGame(st.q) && !chosen ? L.wantFor(st.q, base) : base; chosen = false; if (w !== st.pcref) $('pcref').value = st.pcref = w; }
 
   // Jeu vidéo = la recherche contient une console → correspondance stricte (bon jeu, bonne console, bon épisode).
   const L = VH.lot;
@@ -171,8 +176,15 @@
       if (s && Number.isFinite(s.pc[st.pcref])) s.med = s.pc[st.pcref];
       return s;
     }
-    if (isGame(raw)) { const x = L.strictStats(raw, items, st.pcref); st.out[src.id] = x.out; return x.n ? { ...x, kept: x.n } : null; }
+    if (isGame(raw)) { const x = L.strictStats(raw, items, st.pcref, false, L.condRefs(raw, ['vinted', 'lbc', 'ebay'].map(itemsOf))); st.out[src.id] = x.out; return x.n ? { ...x, kept: x.n } : null; }
     return S.sourceStats(q, r.items);
+  }
+  // Annonces d'un site déjà chargées, sans celles des mots exclus.
+  const itemsOf = (id) => (st.res[id] && st.res[id].items ? X.filter(st.res[id].items, st.exclusionWords, st.exclusionsEnabled).items : []);
+  // Tous les sites recalculés ensemble : les annonces « complet » ou « jeu seul » d'un site servent à trier celles des autres (comme dans le Lot).
+  function restat() {
+    st.out = {};
+    for (const src of SOURCES) { const r = st.res[src.id]; if (!r || !r.items || !['ok', 'few'].includes(r.status)) continue; r.stats = srcStats(src, searchQ(), r); r.status = r.stats ? 'ok' : 'few'; }
   }
 
   // Ventes Vinted détectées : annonces vues lors d'une recherche précédente qui ont disparu alors que la
@@ -233,14 +245,15 @@
     render();
     const r = await fetchSrc(src, q, force, 'one');
     if (src.id === 'vinted') trackVinted(q, r);
-    const stats = srcStats(src, q, r);
-    st.res[src.id] = { ...r, stats, status: r.status === 'ok' && !stats ? 'few' : r.status };
+    st.res[src.id] = { ...r };
+    restat();
     render();
   }
 
   async function run(force) {
     const q = searchQ();
     if (q.length < 3) return;
+    autoState();
     st.busy = true;
     st.open = null;
     st.out = {};
@@ -272,7 +285,8 @@
   // Cote affichée. Jeu seul : recalculée aussi en « complet » sur les mêmes annonces (aucune requête en plus),
   // puis ramenée au jeu seul si peu d'annonces disent « seul » (voir L.fixLoose).
   function estNow(ok) {
-    const e = L.estimate(st.q, { vinted: ok.vinted, lbc: ok.lbc, ebay: ok.ebay, pc: ok.pricecharting, mm: ok.micromania });
+    // Neuf scellé : le prix d'occasion de Micromania ne plafonne pas la cote (comme dans le Lot).
+    const e = L.estimate(st.q, { vinted: ok.vinted, lbc: ok.lbc, ebay: ok.ebay, pc: ok.pricecharting, mm: isGame(st.q) && st.pcref === 'neuf' ? null : ok.micromania });
     if (st.pcref !== 'loose' || !isGame(st.q) || L.isAcc(st.q)) return e;
     const raw = Object.fromEntries(SOURCES.filter((s) => st.res[s.id] && ['ok', 'few'].includes(st.res[s.id].status) && st.res[s.id].items).map((s) => [s.id, X.filter(st.res[s.id].items, st.exclusionWords, st.exclusionsEnabled).items]));
     const sC = L.statsFor(st.q, raw, 'cib');
@@ -282,11 +296,7 @@
     const count = Object.values(st.excluded).reduce((sum, n) => sum + (Number(n) || 0), 0);
     return '<section class="exclusions" aria-label="Mots exclus"><div class="exhead"><b>Mots exclus</b><label class="exswitch"><input id="exclEnabled" type="checkbox" ' + (st.exclusionsEnabled ? 'checked' : '') + '> Activer</label></div><input id="exclWords" type="text" value="' + esc(st.exclusionWords) + '" placeholder="boîte vide, cassé, incomplet…" aria-label="Mots à exclure, séparés par des virgules"><div class="hint">Sépare les mots par des virgules. Les accents sont ignorés et les débuts de mots reconnus (ex. « cassé » et « cassée »). Le changement recalcule sans nouvelle recherche.</div><div class="hint" role="status">' + count + ' annonce' + (count > 1 ? 's' : '') + ' écartée' + (count > 1 ? 's' : '') + ' par les mots exclus.</div></section>';
   }
-  function recalculateExclusions() {
-    st.out = {};
-    for (const src of SOURCES) { const r = st.res[src.id]; if (!r || !r.items || !['ok', 'few'].includes(r.status)) continue; r.stats = srcStats(src, searchQ(), r); r.status = r.stats ? 'ok' : 'few'; }
-    render();
-  }
+  function recalculateExclusions() { restat(); render(); }
   function render() {
     $('go').disabled = st.busy;
     $('go').innerHTML = st.busy ? '<span class="spin">↻</span>' : 'Coter';
@@ -296,6 +306,9 @@
     const rawConfidence = Object.fromEntries(SOURCES.filter((s) => st.res[s.id] && ['ok', 'few'].includes(st.res[s.id].status) && Array.isArray(st.res[s.id].items)).map((s) => [s.id, X.filter(st.res[s.id].items, st.exclusionWords, st.exclusionsEnabled).items]));
     const confidence = isGame(st.q) && VH.confidence ? VH.confidence.calculate(st.q, rawConfidence, ok, st.pcref, e.est) : null;
     const est = e.est;
+    // Boîte en carton : l'autre prix (avec ou sans la boîte) est toujours donné, sur les mêmes annonces.
+    const other = isGame(st.q) && L.isCarton(st.q) && st.pcref !== 'neuf' ? L.estimateWant(st.q, rawConfidence, st.pcref === 'cib' ? 'loose' : 'cib').e.est : null;
+    const cartonTxt = other == null ? '' : `<div class="p">${st.pcref === 'cib' ? 'Cartouche sans sa boîte' : 'Avec sa boîte en carton'} : <b>${eur(other)}</b>. Vérifie les photos avant d'acheter.</div>`;
     const sold = soldVinted(searchQ());
     const tdy = trend(searchQ(), est);
     if (!st.busy && est != null && isGame(st.q)) VH.cotes.put(st.q, st.pcref, e, ok);
@@ -322,7 +335,7 @@
     const cls = g == null ? '' : g >= Math.max(5, buy * 0.5) ? 'affaire' : g > 0 ? 'ok' : 'cher';
     $('m').innerHTML = (est != null ? `<div class="cote"><div class="l">Prix conseillé sur Vinted</div><div class="v">${eur(est)}</div>
         <div class="p">D'après les ${esc(e.basis)}${e.flags.length ? '. ' + esc(e.flags.join(', ')).replace(/^./, (c) => c.toUpperCase()) : ''}.</div>
-        ${isGame(st.q) ? (L.isAcc(st.q) ? `<div class="p">Accessoire : prix ${st.pcref === 'neuf' ? '<b>neuf scellé</b>' : '<b>sans boîte</b>, packs et lots écartés'}</div>` : `<div class="p">État : <b>${{ cib: 'complet (boîte + notice)', loose: 'jeu seul (cartouche ou CD sans boîte)', neuf: 'neuf scellé' }[st.pcref]}</b> (à changer à côté du prix d'achat)</div>`) : ''}
+        ${isGame(st.q) ? (L.isAcc(st.q) ? `<div class="p">Accessoire : prix ${st.pcref === 'neuf' ? '<b>neuf scellé</b>' : '<b>sans boîte</b>, packs et lots écartés'}</div>` : `<div class="p">État : <b>${{ cib: 'complet (boîte + notice)', loose: 'jeu seul (cartouche ou CD sans boîte)', neuf: 'neuf scellé' }[st.pcref]}</b> (à changer à côté du prix d'achat)</div>${cartonTxt}`) : ''}
         ${confidenceHtml || (e.conf ? `<span class="vd ${confCls}">Confiance ${e.conf}</span><div class="p">${esc(e.confWhy.join(', '))}</div>` : '')}
         ${tdy ? `<div class="p">${tdy.pct > 0 ? 'En hausse de ' + tdy.pct : tdy.pct < 0 ? 'En baisse de ' + -tdy.pct : 'Stable, 0'} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR')} (${eur(tdy.v)})</div>` : ''}
         ${vin && vin.fav != null ? `<div class="p">${String(vin.fav).replace('.', ',')} favoris en moyenne par annonce Vinted</div>` : ''}
@@ -342,7 +355,7 @@
           <div class="p">${gq > 0 ? '+' : ''}${eur(gq)} en vente rapide${buy > 0 ? `, marge de ${Math.round((g / buy) * 100)} %` : ''}. Sur Vinted, le port est payé par l'acheteur.</div></div>` : ''}
         <div class="row" style="margin-top:10px"><button class="btn g wide" data-addstock="1">Ajouter au stock</button></div>
       </div>`
-      : `<div class="hint">${st.busy ? 'Recherche en cours sur Vinted, Leboncoin, eBay, PriceCharting et Micromania…' : e.flags.includes('aucune annonce fiable') ? 'Aucune annonce fiable : pas de prix donné. Vérifie le nom et la console, ou raccourcis la recherche.' : 'Pas assez de données.'}</div>`)
+      : `<div class="hint">${st.busy ? 'Recherche en cours sur Vinted, Leboncoin, eBay, PriceCharting et Micromania…' : e.flags.includes('aucune annonce fiable') ? (cartonTxt && st.pcref === 'cib' ? `Aucune annonce ne dit que la boîte est là : pas de prix pour le jeu complet.${cartonTxt}` : 'Aucune annonce fiable : pas de prix donné. Vérifie le nom et la console, ou raccourcis la recherche.') : 'Pas assez de données.'}</div>`)
       + typoTxt + (isGame(st.q) ? GH.render(localStorage, st.q, st.pcref, historyDays) + exclusionPanel() : '') + SOURCES.map(srcRow).join('')
       + '<div class="hint">« vendus » et « cote jeux » sont des prix réellement payés, « en vente » des prix demandés, « magasin » sert de comparaison. Les ventes Vinted détectées apparaissent quand tu refais la même recherche plus tard. Touche une source pour voir ses annonces.</div>';
   }
@@ -387,12 +400,10 @@
     else if (e.target.id === 'exclEnabled') { st.exclusionsEnabled = e.target.checked; store.set('exclOn', st.exclusionsEnabled); recalculateExclusions(); }
   });
   $('pcref').addEventListener('change', (e) => {
-    st.pcref = e.target.value;
+    st.pcref = base = e.target.value;
+    chosen = true;
     store.set('pcref', st.pcref);
-    for (const src of SOURCES) {
-      const r = st.res[src.id];
-      if (r && r.items) { r.stats = srcStats(src, searchQ(), r); if (r.status === 'ok' || r.status === 'few') r.status = r.stats ? 'ok' : 'few'; }
-    }
+    restat();
     render();
   });
   document.addEventListener('click', (e) => {

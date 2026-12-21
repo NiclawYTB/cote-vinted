@@ -1,6 +1,6 @@
 # Cote
 
-Appli Android (WebView) pour coter les jeux vidéo, les lots et, depuis la v32, tout le catalogue Vinted (vêtements, high-tech…). Package `com.niclaw.cote`. Version de ce dépôt : **v38**.
+Appli Android (WebView) pour coter les jeux vidéo, les lots et, depuis la v32, tout le catalogue Vinted (vêtements, high-tech…). Package `com.niclaw.cote`. Version de ce dépôt : **v41**.
 
 ## Contenu
 
@@ -14,18 +14,25 @@ Appli Android (WebView) pour coter les jeux vidéo, les lots et, depuis la v32, 
   - `vsearch.js`, `vparse.js`, `radar.js`, `radarapp.js` : recherche Vinted et radar.
   - `estim.js`, `estimapp.js`, `brands.js`, `calib.js`, `ai.js` : estimateur « Tout Vinted » (photo, texte, lien), reconnaissance IA (Gemini / Claude), marques, calibration.
   - `fonts/` : polices Barlow (licence OFL).
-- `android/` : partie Android décompilée avec apktool 3.0.3 (`AndroidManifest.xml`, `res/`, `smali/`). La `MainActivity` et ses ponts JS (`Native`, Vinted, sélecteur de photo) sont dans `smali/com/niclaw/cote/`.
+- `android/` : partie Android décompilée avec apktool 3.0.3 (`AndroidManifest.xml`, `res/`, `smali/`, numéro de version dans `apktool.yml`). La `MainActivity` et ses ponts JS (`Native`, Vinted, sélecteur de photo) sont dans `smali/com/niclaw/cote/`.
 - `tools/build_apk.py` : reconstruit l'APK en remplaçant les assets, aligne et signe (signature v2).
 
 ## Construire l'APK
 
+Il faut Python 3 avec `cryptography`, Java 17+ et [apktool](https://apktool.org) 3.x, plus la clé `cote-release.p12` (jamais dans ce dépôt).
+
 ```
-python3 tools/build_apk.py Cote-Vinted-v38.apk app/assets Cote-Vinted-v39.apk <dossier_clé>
+# 1. Numéro de version +1 dans android/apktool.yml (versionCode et versionName, ex. 41 → 42)
+# 2. Partie Android
+java -jar apktool.jar b android -o /tmp/base.apk
+# 3. Assets + alignement + signature (la clé est lue dans cote-release.p12, mot de passe « cotevinted »
+#    ou variable COTE_KEY_PASS)
+python3 tools/build_apk.py /tmp/base.apk app/assets Cote-Vinted-v42.apk <dossier_contenant_cote-release.p12>
 ```
 
-Le premier argument est une APK existante : on garde sa partie Android et on remplace seulement `assets/`.
+Le script affiche l'empreinte du certificat. Elle doit être `3a67abb2110ff9de2f7af9d284f2e26590ca1c19ea1546c1474472a4d6f83f33` (clé utilisée depuis la v39) : sinon, l'APK ne s'installera pas par-dessus la version du téléphone. Sans clé, le script s'arrête. `--new-key` en crée une nouvelle, mais il faudra alors désinstaller l'appli, ce qui efface ses données : à ne jamais faire sans sauvegarde.
 
-**Clé de signature** : elle n'est pas dans ce dépôt et ne doit jamais y être (`.gitignore` bloque `*.pem`, `*.der`, `*.p12`). Pour installer une nouvelle version par-dessus l'ancienne sans perdre les données (cotes, stock, Mes cotes), il faut signer avec la même clé. Si le dossier de clé est vide, le script en crée une nouvelle. Android refusera alors la mise à jour, et désinstaller l'appli efface ses données.
+`releases/` garde la dernière APK stable (v41).
 
 ## Données de l'utilisateur
 

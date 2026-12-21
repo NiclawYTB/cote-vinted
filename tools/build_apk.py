@@ -1,6 +1,6 @@
 """Reconstruit l'APK Cote avec les nouveaux assets, aligne les entrées non compressées, signe en v2.
 
-Usage : python3 build_apk.py original.apk assets_dir out.apk key_dir
+Usage : python3 build_apk.py original.apk assets_dir out.apk key_dir [--new-key]
 """
 import hashlib, io, os, struct, sys, zipfile, datetime
 from cryptography import x509
@@ -43,23 +43,30 @@ with zipfile.ZipFile(buf, "w") as z:
         z.writestr(zi, data)
 apk = buf.getvalue()
 
-# 3) Clé : réutilisée si elle existe (mises à jour sans désinstaller ensuite).
+# 3) Clé de signature. TOUJOURS la même clé, sinon Android refuse la mise à jour (et désinstaller efface les données).
+#    Cherchée dans key_dir : cote-release.p12 (mot de passe : variable COTE_KEY_PASS, sinon « cotevinted »),
+#    ou cote-key.pem + cote-cert.der. Aucune clé trouvée : arrêt, sauf avec --new-key (nouvelle clé = désinstallation).
 os.makedirs(key_dir, exist_ok=True)
 kp, cp = os.path.join(key_dir, "cote-key.pem"), os.path.join(key_dir, "cote-cert.der")
-if os.path.exists(kp):
+p12 = os.path.join(key_dir, "cote-release.p12")
+if os.path.exists(p12):
+    key, cert, _ = pkcs12.load_key_and_certificates(open(p12, "rb").read(), os.environ.get("COTE_KEY_PASS", "cotevinted").encode())
+elif os.path.exists(kp):
     key = serialization.load_pem_private_key(open(kp, "rb").read(), None)
     cert = x509.load_der_x509_certificate(open(cp, "rb").read())
-else:
+elif "--new-key" in sys.argv:
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Niclaw Cote"), x509.NameAttribute(NameOID.COUNTRY_NAME, "FR")])
     now = datetime.datetime(2026, 11, 18)
     cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
             .serial_number(x509.random_serial_number()).not_valid_before(now)
             .not_valid_after(now + datetime.timedelta(days=365 * 30)).sign(key, hashes.SHA256()))
-    open(kp, "wb").write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
-    open(cp, "wb").write(cert.public_bytes(serialization.Encoding.DER))
-    open(os.path.join(key_dir, "cote-release.p12"), "wb").write(
+    open(p12, "wb").write(
         pkcs12.serialize_key_and_certificates(b"cote", key, cert, None, serialization.BestAvailableEncryption(b"cotevinted")))
+    print("ATTENTION : nouvelle clé créée dans", p12, "— l'APK ne s'installera pas par-dessus l'ancienne version.")
+else:
+    sys.exit("Clé introuvable : mets cote-release.p12 dans " + key_dir + " (ou ajoute --new-key pour en créer une nouvelle).")
+print("Empreinte SHA-256 du certificat :", hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).hexdigest())
 
 # 4) Signature APK v2 (algorithme 0x0103 : RSA PKCS#1 v1.5 + SHA-256).
 eocd = apk.rfind(b"PK\x05\x06")

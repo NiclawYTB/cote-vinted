@@ -97,7 +97,7 @@
       const dates = c.games.map(cached).filter(Boolean).map((x) => x.at);
       const sub = dates.length ? `${c.games.length} jeux, cotes du ${fr(Math.min(...dates))}` : `${c.games.length} jeux, à coter`;
       return `<button class="cons" data-con="${c.id}"><span class="ab">${esc(c.short)}</span><span><span class="nm">${esc(c.name)}</span><span class="sub">${sub}</span></span><span class="go">›</span></button>`;
-    }).join('') + '<div class="hint" style="margin-top:4px">Le catalogue grandira : de nouvelles consoles et de nouveaux jeux seront ajoutés au fur et à mesure.</div>';
+    }).join('');
   }
 
   function rows(games, showConsole) {
@@ -114,9 +114,8 @@
     const blocked = [...st.blocked];
     return `${st.busy ? `<div class="hint"><span class="spin">↻</span> Calcul des cotes : ${st.busy.done} jeux sur ${st.busy.n}</div>` : ''}
       ${blocked.length ? `<div class="warn">${blocked.map((id) => `<button class="mini" data-show="${id}">Débloquer ${C.SOURCES.find((s) => s.id === id).name}</button>`).join('')}</div>` : ''}
-      <div class="hint">Touche un jeu pour voir le détail des annonces et l'ajouter au stock.
-        ${dates.length ? `Cotes calculées le ${fr(Math.min(...dates))}, recalculées après 24 h.` : ''} Le point indique la confiance de la cote « complet » ; « — » veut dire pas assez d'annonces fiables.</div>
-      <div class="row"><button class="btn g wide" data-refresh="1" ${st.busy ? 'disabled' : ''}>Recalculer maintenant</button></div>`;
+      ${dates.length ? `<div class="hint">Cotes du ${fr(Math.min(...dates))}</div>` : ''}
+      <div class="row"><button class="btn g wide" data-refresh="1" ${st.busy ? 'disabled' : ''}>Recalculer</button></div>`;
   }
 
   function renderConsole(con) {
@@ -127,7 +126,7 @@
   function renderSearch() {
     const q = norm(st.q).trim();
     const hits = all().filter((g) => norm(g.name + ' ' + g.c.name + ' ' + g.c.short).includes(q));
-    if (!hits.length) return `<div class="hint">Aucun jeu du catalogue ne correspond à « ${esc(st.q)} ». Utilise l'onglet Prix pour coter n'importe quel jeu.</div>`;
+    if (!hits.length) return `<div class="hint">Aucun jeu du catalogue ne correspond à « ${esc(st.q)} ». Cherche-le dans Prix.</div>`;
     return rows(hits, true) + status(hits);
   }
 

@@ -145,6 +145,11 @@
     return res;
   }
 
+  // Volet replié, qui reste ouvert d'un rendu à l'autre une fois touché.
+  const folds = new Set();
+  document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.fd; if (k && e.target.isConnected) folds[e.target.open ? 'add' : 'delete'](k); }, true);
+  VH.fold = (id, title, body, note) => `<details class="fold" data-fd="${id}"${folds.has(id) ? ' open' : ''}><summary>${title}${note ? ` <small>${note}</small>` : ''}</summary>${body}</details>`;
+
   // ------------------------------------------------------------ état + calcul
   const st = { q: '', price: null, pcref: store.get('pcref', 'cib'), res: {}, out: {}, excluded: {}, exclusionWords: String(store.get('excl', '')), exclusionsEnabled: store.get('exclOn', true) !== false, open: null, busy: false };
   $('pcref').value = st.pcref;
@@ -294,7 +299,7 @@
   }
   function exclusionPanel() {
     const count = Object.values(st.excluded).reduce((sum, n) => sum + (Number(n) || 0), 0);
-    return '<section class="exclusions" aria-label="Mots exclus"><div class="exhead"><b>Mots exclus</b><label class="exswitch"><input id="exclEnabled" type="checkbox" ' + (st.exclusionsEnabled ? 'checked' : '') + '> Activer</label></div><input id="exclWords" type="text" value="' + esc(st.exclusionWords) + '" placeholder="boîte vide, cassé, incomplet…" aria-label="Mots à exclure, séparés par des virgules"><div class="hint">Sépare les mots par des virgules. Les accents sont ignorés et les débuts de mots reconnus (ex. « cassé » et « cassée »). Le changement recalcule sans nouvelle recherche.</div><div class="hint" role="status">' + count + ' annonce' + (count > 1 ? 's' : '') + ' écartée' + (count > 1 ? 's' : '') + ' par les mots exclus.</div></section>';
+    return '<section aria-label="Mots exclus"><div class="exhead"><label class="exswitch"><input id="exclEnabled" type="checkbox" ' + (st.exclusionsEnabled ? 'checked' : '') + '> Activer</label></div><input id="exclWords" type="text" value="' + esc(st.exclusionWords) + '" placeholder="boîte vide, cassé, incomplet…" aria-label="Mots à exclure, séparés par des virgules"><div class="p">Sépare les mots par des virgules.</div><div class="p" role="status">' + count + ' annonce' + (count > 1 ? 's' : '') + ' écartée' + (count > 1 ? 's' : '') + ' par les mots exclus.</div></section>';
   }
   function recalculateExclusions() { restat(); render(); }
   function render() {
@@ -308,7 +313,7 @@
     const est = e.est;
     // Boîte en carton : l'autre prix (avec ou sans la boîte) est toujours donné, sur les mêmes annonces.
     const other = isGame(st.q) && L.isCarton(st.q) && st.pcref !== 'neuf' ? L.estimateWant(st.q, rawConfidence, st.pcref === 'cib' ? 'loose' : 'cib').e.est : null;
-    const cartonTxt = other == null ? '' : `<div class="p">${st.pcref === 'cib' ? 'Cartouche sans sa boîte' : 'Avec sa boîte en carton'} : <b>${eur(other)}</b>. Vérifie les photos avant d'acheter.</div>`;
+    const cartonTxt = other == null ? '' : `<div class="alt">${st.pcref === 'cib' ? 'Cartouche sans sa boîte' : 'Avec sa boîte en carton'} : <b>${eur(other)}</b></div>`;
     const sold = soldVinted(searchQ());
     const tdy = trend(searchQ(), est);
     if (!st.busy && est != null && isGame(st.q)) VH.cotes.put(st.q, st.pcref, e, ok);
@@ -317,10 +322,9 @@
     const outTxt = Object.entries(outs).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ');
     // Faute de frappe corrigée avant d'interroger les sites (« Minceaft » → « minecraft ») : on le dit.
     const typo = isGame(st.q) ? Q.fix(searchQ()).fixed : [];
-    const typoTxt = typo.length ? `<div class="hint">Recherché sur les sites : « ${esc(Q.forSource('vinted', searchQ()))} » (orthographe corrigée).</div>` : '';
+    const typoTxt = typo.length ? `<div class="hint">Orthographe corrigée : « ${esc(Q.forSource('vinted', searchQ()))} »</div>` : '';
     const confCls = { 'élevée': 'affaire', moyenne: 'ok', faible: 'cher' }[e.conf];
     const confidenceCls = confidence ? ({ élevé: 'affaire', moyen: 'ok', faible: 'cher' }[confidence.level]) : '';
-    const confidenceHtml = confidence ? `<div class="p"><span class="vd ${confidenceCls}">Fiabilité ${confidence.score}/100 · ${confidence.level}</span></div><div class="p">${confidence.insufficient ? 'Attention : données insuffisantes pour confirmer cette cote.' : 'Score calculé à partir des annonces déjà chargées.'} ${esc(confidence.reasons.join(', '))}</div>` : '';
     const historyReady = SOURCES.every((src) => !st.res[src.id] || st.res[src.id].status !== 'loading');
     const historyCount = confidence ? confidence.count : GH.listingCount(ok);
     if (isGame(st.q) && !st.busy && historyReady && est != null && historyCount > 0)
@@ -328,37 +332,39 @@
     const vin = ok.vinted;
     const quick = est != null ? Math.floor(est * 0.85 * 2) / 2 : null;
     const patient = est != null ? Math.max(est, Math.min(vin ? vin.med : est * 1.1, est * 1.2)) : null;
+    const maxBuy = est != null ? Math.floor(est / 2) : null; // règle du propriétaire : acheter à la moitié du prix de revente
     const tr = (label, val, note) => `<div class="trow"><span>${label}${note ? ` <small class="mu">${note}</small>` : ''}</span><b>${val != null ? eur(val) : '—'}</b></div>`;
     const buy = st.price;
     const gain = (p) => (p != null && Number.isFinite(buy) ? Math.round((p - buy) * 100) / 100 : null);
     const g = gain(est), gq = gain(quick);
-    const cls = g == null ? '' : g >= Math.max(5, buy * 0.5) ? 'affaire' : g > 0 ? 'ok' : 'cher';
-    $('m').innerHTML = (est != null ? `<div class="cote"><div class="l">Prix conseillé sur Vinted</div><div class="v">${eur(est)}</div>
-        <div class="p">D'après les ${esc(e.basis)}${e.flags.length ? '. ' + esc(e.flags.join(', ')).replace(/^./, (c) => c.toUpperCase()) : ''}.</div>
-        ${isGame(st.q) ? (L.isAcc(st.q) ? `<div class="p">Accessoire : prix ${st.pcref === 'neuf' ? '<b>neuf scellé</b>' : '<b>sans boîte</b>, packs et lots écartés'}</div>` : `<div class="p">État : <b>${{ cib: 'complet (boîte + notice)', loose: 'jeu seul (cartouche ou CD sans boîte)', neuf: 'neuf scellé' }[st.pcref]}</b> (à changer à côté du prix d'achat)</div>${cartonTxt}`) : ''}
-        ${confidenceHtml || (e.conf ? `<span class="vd ${confCls}">Confiance ${e.conf}</span><div class="p">${esc(e.confWhy.join(', '))}</div>` : '')}
-        ${tdy ? `<div class="p">${tdy.pct > 0 ? 'En hausse de ' + tdy.pct : tdy.pct < 0 ? 'En baisse de ' + -tdy.pct : 'Stable, 0'} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR')} (${eur(tdy.v)})</div>` : ''}
-        ${vin && vin.fav != null ? `<div class="p">${String(vin.fav).replace('.', ',')} favoris en moyenne par annonce Vinted</div>` : ''}
-        ${outTxt ? `<div class="p">Annonces écartées : ${esc(outTxt)}.</div>` : ''}
-        <div class="tot" style="margin-top:10px">
-          ${tr('Annonces Vinted', vin ? vin.med : null, vin ? `${vin.kept} en vente` : '')}
-          ${sold ? tr('Ventes Vinted détectées', sold.med, `${sold.n} disparue${sold.n > 1 ? "s" : ""} (vendue${sold.n > 1 ? "s" : ""} ou retirée${sold.n > 1 ? "s" : ""})`) : ''}
-          ${tr('Leboncoin (annonces)', ok.lbc ? ok.lbc.med : null)}
-          ${tr('eBay vendu', ok.ebay ? ok.ebay.med : null)}
-          ${ok.pricecharting ? tr('PriceCharting', ok.pricecharting.med, L.isAcc(st.q) && st.pcref !== 'neuf' ? 'sans boîte' : { cib: 'complet', loose: 'jeu seul', neuf: 'neuf' }[st.pcref]) : ''}
-          ${ok.micromania ? tr('Micromania (magasin)', ok.micromania.med, ok.micromania.used ? 'occasion' : 'neuf') : ''}
-          ${tr('Vente rapide', quick)}${tr('Vente patiente', patient)}
-        </div>
-        ${g != null ? `<div class="tot" style="margin-top:10px"><div class="l">Calcul achat-revente</div>
-          ${tr('Prix d\'achat', buy)}${tr('Revente estimée', est)}
-          <div class="trow big"><span>Bénéfice brut</span><b class="${cls}">${g > 0 ? '+' : ''}${eur(g)}</b></div>
-          <div class="p">${gq > 0 ? '+' : ''}${eur(gq)} en vente rapide${buy > 0 ? `, marge de ${Math.round((g / buy) * 100)} %` : ''}. Sur Vinted, le port est payé par l'acheteur.</div></div>` : ''}
-        <div class="row" style="margin-top:10px"><button class="btn g wide" data-addstock="1">Ajouter au stock</button></div>
-      </div>`
-      : `<div class="hint">${st.busy ? 'Recherche en cours sur Vinted, Leboncoin, eBay, PriceCharting et Micromania…' : e.flags.includes('aucune annonce fiable') ? (cartonTxt && st.pcref === 'cib' ? `Aucune annonce ne dit que la boîte est là : pas de prix pour le jeu complet.${cartonTxt}` : 'Aucune annonce fiable : pas de prix donné. Vérifie le nom et la console, ou raccourcis la recherche.') : 'Pas assez de données.'}</div>`)
-      + typoTxt + (isGame(st.q) ? GH.render(localStorage, st.q, st.pcref, historyDays) + exclusionPanel() : '') + SOURCES.map(srcRow).join('')
-      + '<div class="hint">« vendus » et « cote jeux » sont des prix réellement payés, « en vente » des prix demandés, « magasin » sert de comparaison. Les ventes Vinted détectées apparaissent quand tu refais la même recherche plus tard. Touche une source pour voir ses annonces.</div>';
+    const cls = g == null ? '' : buy <= maxBuy ? 'affaire' : g > 0 ? 'ok' : 'cher';
+    const level = confidence ? confidence.level : { 'élevée': 'élevé', moyenne: 'moyen', faible: 'faible' }[e.conf];
+    const sure = { 'élevé': 'Prix fiable', moyen: 'Prix à vérifier', faible: 'Prix peu sûr' }[level];
+    const etat = !isGame(st.q) ? '' : L.isAcc(st.q) ? (st.pcref === 'neuf' ? 'Accessoire neuf' : 'Accessoire sans boîte') : { cib: 'Complet', loose: 'Sans boîte', neuf: 'Neuf scellé' }[st.pcref];
+    const chips = e.flags.map((f) => CHIP[f]).filter(Boolean);
+    const kpi = (l, v, n) => `<div><span>${l}</span><b>${v == null ? '—' : eur(v)}</b><small>${n}</small></div>`;
+    const why = () => `<div class="p">D'après les ${esc(e.basis)}${e.flags.length ? '. ' + esc(e.flags.join(', ')).replace(/^./, (c) => c.toUpperCase()) : ''}.</div>
+      ${confidence ? `<div class="p">Fiabilité ${confidence.score}/100${confidence.reasons.length ? ' : ' + esc(confidence.reasons.join(', ')) : ''}.</div>` : e.conf ? `<div class="p">Confiance ${e.conf} : ${esc(e.confWhy.join(', '))}.</div>` : ''}
+      ${SOURCES.filter((x) => ok[x.id] && ok[x.id].q1 != null).map((x) => { const y = ok[x.id]; return `<div class="p"><b>${x.name}</b> : ${eur(y.q1)} à ${eur(y.q3)}, ${y.kept} gardée${y.kept > 1 ? 's' : ''} sur ${y.total}${ageTxt(y)}</div>`; }).join('')}
+      ${outTxt ? `<div class="p">Annonces écartées : ${esc(outTxt)}.</div>` : ''}
+      ${vin && vin.fav != null ? `<div class="p">${String(vin.fav).replace('.', ',')} favoris en moyenne sur Vinted.</div>` : ''}`;
+    const none = SOURCES.filter((x) => st.res[x.id] && ['empty', 'few'].includes(st.res[x.id].status) && !st.res[x.id].stats).map((x) => x.id);
+    const exN = Object.values(st.excluded).reduce((a, n) => a + (Number(n) || 0), 0);
+    $('m').innerHTML = (est != null ? `<section class="res"><div class="l">Prix conseillé sur Vinted</div><div class="v">${eur(est)}</div>
+        <div class="side">${sure ? `<span class="vd ${confidenceCls || confCls}">${sure}</span>` : ''}${etat ? `<span>${etat}</span>` : ''}${chips.length ? `<span class="mu">${esc(chips.join(', '))}</span>` : ''}${tdy && tdy.pct ? `<span class="mu">${tdy.pct > 0 ? '+' : ''}${tdy.pct} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>` : ''}</div>
+        ${level === 'faible' && !st.busy ? '<div class="warnl">Trop peu d\'annonces comparables : regarde-les avant d\'acheter.</div>' : ''}
+        ${cartonTxt}
+        ${g != null ? `<div class="ever ${cls}"><span class="vd ${cls}">${{ affaire: 'Bonne affaire', ok: 'Marge faible', cher: 'Trop cher' }[cls]}</span><span class="eg">${g > 0 ? '+' : ''}${eur(g)}</span><div class="p">Acheté ${eur(buy)}, ${gq > 0 ? '+' : ''}${eur(gq)} en vente rapide</div></div>` : ''}
+        <div class="ekpi">${kpi('Achat max', maxBuy, 'moitié du prix')}${kpi('Vente rapide', quick, 'part vite')}${kpi('Vente patiente', patient, 'prix haut')}</div>
+        <div class="row"><button class="btn wide" data-addstock="1">Ajouter au stock</button></div>
+      </section>`
+      : `<div class="hint">${st.busy ? 'Recherche en cours…' : e.flags.includes('aucune annonce fiable') ? (cartonTxt && st.pcref === 'cib' ? `Aucune annonce avec la boîte.${cartonTxt}` : 'Aucune annonce fiable. Vérifie le nom et la console.') : 'Pas assez de données.'}</div>`)
+      + typoTxt
+      + `<div class="sites">${['vinted', 'lbc', 'ebay', 'pricecharting', 'micromania'].map((id) => (none.includes(id) ? '' : srcRow(SOURCES.find((x) => x.id === id))) + (id === 'vinted' && sold ? `<div class="src"><div class="sh"><span class="n">Vinted</span><span class="tag">${sold.n} disparue${sold.n > 1 ? 's' : ''}, sans doute vendue${sold.n > 1 ? 's' : ''}</span><span class="m"><b>${eur(sold.med)}</b></span></div></div>` : '')).join('')}${none.length ? `<div class="hint none">Rien trouvé sur ${none.map((id) => SOURCES.find((x) => x.id === id).name).join(', ')}</div>` : ''}</div>`
+      + `<div class="folds">${est != null ? VH.fold('why', 'Pourquoi ce prix', why()) : ''}${isGame(st.q) ? VH.fold('hist', 'Historique', GH.render(localStorage, st.q, st.pcref, historyDays)) + VH.fold('excl', 'Mots exclus', exclusionPanel(), exN ? String(exN) : '') : ''}</div>`;
   }
+  // Mentions utiles à l'achat, en deux mots. Les autres sont dans « Pourquoi ce prix ».
+  const CHIP = { 'recherché': 'Recherché', 'édition spéciale': 'Édition spéciale', 'forte concurrence': 'Beaucoup d\'annonces', 'peu d\'offres': 'Rare', 'réédition éco (vaut moins)': 'Réédition' };
 
   // Âge des annonces (v41) : affiché pour pouvoir vérifier les dates lues sur Vinted.
   function ageTxt(x) {
@@ -374,10 +380,10 @@
     if (!r) return '';
     let right;
     if (r.status === 'loading') right = '<span class="st"><span class="spin">↻</span></span>';
-    else if (r.stats) right = `<span class="m"><b>${eur(r.stats.med)}</b><small>${s.id === 'micromania' ? (r.stats.used ? 'occasion, ' : 'neuf, ') : ''}${eur(r.stats.q1)} à ${eur(r.stats.q3)}, ${r.stats.kept} sur ${r.stats.total}${ageTxt(r.stats)}</small></span>`;
+    else if (r.stats) right = `<span class="m"><b>${eur(r.stats.med)}</b></span>`;
     else {
       const bad = r.status === 'blocked' || r.status === 'error' || r.status === 'login';
-      right = `<span class="st ${bad ? 'bad' : ''}">${{ blocked: 'bloqué', login: 'connexion requise', error: esc(r.why || 'erreur'), empty: 'aucun résultat', few: 'trop peu d\'annonces' }[r.status] || ''}</span>`;
+      right = `<span class="st ${bad ? 'bad' : ''}">${{ blocked: 'bloqué', login: 'connexion requise', error: esc(r.why || 'erreur'), empty: 'aucun résultat', few: 'rien de comparable' }[r.status] || ''}</span>`;
       if (r.status === 'blocked' && s.id !== 'vinted') right += `<button class="mini" data-unblock="${s.id}">Débloquer</button>`;
       if (r.status === 'login') right += `<button class="mini" data-unblock="${s.id}">Se connecter</button>`;
       if (bad) right += `<button class="mini g" data-retry="${s.id}">Relancer</button>`;
@@ -389,7 +395,7 @@
       <a class="it ${i.rel != null && i.rel < S.MIN_REL ? 'low' : ''}" ${i.url ? `href="${esc(i.url)}"` : ''}>
         ${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}
         <span class="t">${esc(i.title || '(sans titre)')}</span><span class="pr">${eur(i.price)}</span></a>`).join('')}</div>` : '';
-    return `<div class="src"><div class="sh" data-row="${s.id}"><span class="n">${s.name}</span><span class="tag">${s.tag}</span>${right}</div>${pc}${items}</div>`;
+    return `<div class="src"><div class="sh" data-row="${s.id}"><span class="n">${s.name}</span><span class="tag">${r.stats ? (s.id === 'micromania' ? `magasin, ${r.stats.used ? 'occasion' : 'neuf'}` : s.id === 'pricecharting' ? 'cote américaine' : `${r.stats.kept} ${s.tag}`) : ''}</span>${right}</div>${pc}${items}</div>`;
   }
 
   // ------------------------------------------------------------ événements

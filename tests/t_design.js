@@ -1,0 +1,31 @@
+// v43 : l'essentiel visible, le reste dans des volets qui restent ouverts d'un rendu à l'autre. Aucune requête réseau.
+const { JSDOM } = require('jsdom'); const fs = require('fs'); const A = require('path').join(__dirname, '../app/assets') + '/';
+const html = fs.readFileSync(A + 'index.html', 'utf8');
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => fs.readFileSync(A + m[1], 'utf8'));
+const w = new JSDOM(html.replace(/<script src="[^"]+"><\/script>/g, ''), { runScripts: 'outside-only', url: 'https://localhost/' }).window;
+w.scrollTo = () => {};
+let fails = 0, id = 1;
+const ok = (c, m) => { if (!c) { fails++; console.log('ÉCHEC', m); } else console.log('ok  ', m); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const items = [33, 35, 35, 36, 34, 35, 38].map((p) => ({ id: id++, title: 'Mario Kart 8 Deluxe Switch', price: { amount: String(p) }, status: 'Très bon état', url: '/items/' + id }));
+w.Native = { vinted: (r) => setTimeout(() => w.NativeCb(r, JSON.stringify({ status: 200, body: JSON.stringify({ items }) })), 5), page: (r, t, url) => setTimeout(() => w.NativeCb(r, JSON.stringify({ status: 200, url, html: '<html></html>' })), 5), show: () => {} };
+scripts.forEach((c) => w.eval(c));
+const $ = (x) => w.document.getElementById(x), txt = () => $('m').textContent.replace(/\s+/g, ' ');
+const achat = (v) => { $('price').value = v; $('price').dispatchEvent(new w.Event('input')); };
+(async () => {
+  w.document.querySelector('[data-mode="one"]').click();
+  $('q').value = 'Mario Kart 8 Deluxe Switch'; $('f').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait(2000);
+  const est = +/Prix conseillé sur Vinted\s*(\d+)/.exec(txt())[1], max = +/Achat max\s*(\d+)/.exec(txt())[1];
+  ok(max === Math.floor(est / 2), `achat max = moitié du prix (${est} € → ${max} €)`);
+  const ds = [...$('m').querySelectorAll('details')];
+  ok(ds.length === 3 && ds.every((d) => !d.open), 'trois volets, tous fermés au départ');
+  achat(String(max)); ok(/Bonne affaire/.test(txt()), 'acheté au maximum : bonne affaire');
+  achat(String(max + 1)); ok(/Marge faible/.test(txt()), 'un euro au-dessus : marge faible');
+  achat(String(est + 1)); ok(/Trop cher/.test(txt()), 'au-dessus du prix de revente : trop cher');
+  $('m').querySelector('[data-fd="why"]').open = true; await wait(50); achat('10');
+  ok($('m').querySelector('[data-fd="why"]').open && !$('m').querySelector('[data-fd="hist"]').open, 'volet ouvert gardé après un nouveau rendu');
+  $('m').querySelector('[data-fd="why"]').open = false; await wait(50); achat('11');
+  ok(!$('m').querySelector('[data-fd="why"]').open, 'volet refermé gardé fermé');
+  ok(/Rien trouvé sur eBay/.test(txt()), 'sites sans résultat regroupés sur une ligne');
+  process.exit(fails ? 1 : 0);
+})();

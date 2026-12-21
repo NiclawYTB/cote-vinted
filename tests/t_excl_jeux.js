@@ -35,7 +35,7 @@ scripts.forEach((c) => w.eval(c));
 const $ = (x) => w.document.getElementById(x);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const txt = () => $('m').textContent.replace(/\s+/g, ' ');
-const vintedRow = () => { const t = txt(); const m = /Annonces Vinted\s*\d+ en vente\s*(\d+(?:,\d+)?)\s*€/.exec(t); return m ? Number(m[1].replace(',', '.')) : null; };
+const vintedRow = () => { const t = txt(); const m = /Vinted\s*\d+ en vente\s*(\d+(?:,\d+)?)\s*€/.exec(t); return m ? Number(m[1].replace(',', '.')) : null; };
 
 (async () => {
   w.document.querySelector('[data-mode="one"]').click();

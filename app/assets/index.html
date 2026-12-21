@@ -330,6 +330,40 @@
   .gh-chart{width:100%;height:auto;overflow:visible}.gh-axis{stroke:var(--rule);stroke-width:1}
   .gh-line{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
   .gh-chart circle{fill:var(--tag);stroke:var(--ink);stroke-width:1.3}.gh-empty{font-size:12px;color:var(--mu);text-align:right}
+
+  /* v43 : l'essentiel d'abord, le reste dans des volets. Le titre d'écran ferait doublon avec la barre du bas. */
+  header .top{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0)}
+  body[data-mode="one"] header,body[data-mode="lot"] header{position:static}
+  .fold{border-bottom:1px solid var(--rule)}
+  .fold > summary{display:flex;align-items:center;gap:8px;min-height:50px;font-weight:600;cursor:pointer;list-style:none}
+  .fold > summary::-webkit-details-marker{display:none}
+  .fold > summary small{font-weight:400;color:var(--mu);font-size:14px}
+  .fold > summary::after{content:"";flex:none;margin:0 4px 0 auto;width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-2px) rotate(45deg)}
+  .fold[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
+  .fold > :last-child:not(summary){margin-bottom:14px}
+  .fold .p{font-size:14px;color:var(--mu);margin-top:6px}
+  .folds{display:block;border-top:1px solid var(--rule)}
+  .res{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}
+  .res > *{grid-column:1/-1;min-width:0}
+  .res > .v{grid-column:1;justify-self:start;display:inline-flex;align-items:center;gap:10px;margin:4px 0 4px 2px;padding:11px 20px 9px 14px;background:var(--tag);border-radius:8px 18px 18px 8px;transform:rotate(-1.5deg);font:800 54px/1 BarlowC,Barlow,sans-serif;letter-spacing:-.01em;box-shadow:0 1px 0 rgba(30,33,36,.25)}
+  .res > .v::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--paper);box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+  .res > .side{grid-column:2;display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.3}
+  .res .side .vd{margin:0;font-size:15px}
+  .res .ok,.vest .ok{color:#735800}
+  .res .l{font-size:14px;color:var(--mu)}
+  .res .ekpi{margin-top:12px}
+  .res .alt{margin-top:10px;font-size:15px}
+  .res .ever{margin-top:12px}
+  .res .warnl{margin-top:8px;font-size:14px;color:var(--loss)}
+  .res .row{margin-top:12px}
+  .sites .src:last-child{border-bottom:0}
+  .sites .sh{min-height:46px}
+  .sites .none{padding:12px 0}
+  #mcq{margin-top:10px}
+  .vphotos img{max-height:46vh}.vphotos .vimg{aspect-ratio:4/3}
+  .legend{display:flex;gap:14px;font-size:13px;color:var(--mu)}
+  .lt td.g{font-size:16px}.lt td.g .fl{font-size:13px}.lt td{padding:11px 6px}.lt td.c b{font-size:21px}
+  #lq{min-height:104px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -376,7 +410,7 @@
       <input id="lurl" type="url" inputmode="url" placeholder="ou lien d'annonce Vinted" aria-label="Lien d'image ou d'annonce">
       <button class="btn g" id="lurlgo" type="button">OK</button>
     </div>
-    <div id="lpaste" contenteditable="true" aria-label="Coller une image ici" data-ph="Ou colle une image ici : copie la photo dans ta galerie, puis appui long ici → Coller"></div>
+    <div id="lpaste" contenteditable="true" aria-label="Coller une image ici" data-ph="Appui long ici pour coller une photo"></div>
     <div id="lai" hidden></div>
     <div class="row">
       <input id="lprice" inputmode="decimal" placeholder="Prix du lot" aria-label="Prix du lot">
@@ -412,10 +446,7 @@
     <div class="hist"><button class="chip" data-sf="stock">En stock</button><button class="chip" data-sf="lots">Lots</button><button class="chip" data-sf="sold">Vendus</button><button class="chip" data-sf="all">Tout</button></div>
   </div>
 </header>
-<main id="m"><div class="hint">Tape le jeu et sa console, puis Coter.
-  Le prix conseillé part des <b>ventes réussies</b> (eBay, PriceCharting) et du bas du marché des annonces <b>Vinted</b> et <b>Leboncoin</b>.
-  Seules les annonces du bon jeu, sur la bonne console et dans l'état choisi sont gardées.
-  <br><br>Pour voir les ventes eBay, il faut être connecté : touche « Se connecter » une fois, la session reste.</div></main>
+<main id="m"><div class="hint">Tape un jeu et sa console pour voir son prix de revente.</div></main>
 <main id="em" hidden>
   <div id="eTop" hidden></div>
   <div id="eId" class="eid" hidden><div id="eTh" class="eth" hidden></div><div id="eNm" hidden></div></div>
@@ -428,9 +459,7 @@
   <div id="eHome" hidden></div>
   <div id="eLive" class="vh" role="status" aria-live="polite"></div>
 </main>
-<main id="lm" hidden><div class="hint">Un jeu par ligne, avec la console, puis Estimer. Ajoute le prix demandé pour savoir si le lot vaut le coup.
-  <br><br>Le prix conseillé est prudent : un particulier vend sous le prix Micromania et au niveau des annonces les moins chères, pas au prix affiché.
-  <br><br>Si une source est bloquée, touche son bouton pour la débloquer : elle est relancée au retour.</div></main>
+<main id="lm" hidden><div class="hint">Ajoute le prix du lot pour savoir s'il vaut le coup.</div></main>
 <main id="sm" hidden></main>
 <main id="cm" hidden></main>
 <main id="vm" hidden></main>

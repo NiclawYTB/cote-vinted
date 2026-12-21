@@ -229,7 +229,7 @@
     const m = $('vm');
     if (!st.q) {
       shownCards = [];
-      m.innerHTML = `<div class="hint">Cherche n'importe quel article : il s'affiche comme sur Vinted. Touche une annonce pour voir sa description, le prix avec les frais, et l'estimer.</div>`;
+      m.innerHTML = `<div class="hint">Cherche un article, puis touche une annonce pour l'estimer.</div>`;
       return;
     }
     const cards = st.items.map(cardHtml);
@@ -257,12 +257,7 @@
   function priceBlock(it, d) {
     const price = (d && d.price) || it.price;
     const t = V.total(price, (d && d.fee != null ? d.fee : it.fee), d ? d.ship : null);
-    return `<div class="tot">
-      <div class="trow"><span>Prix de l'article</span><b>${eur(price)}</b></div>
-      <div class="trow"><span>Protection acheteurs${t.feeEstimated ? ' <small class="mu">(calculée : 0,70 € + 5 %)</small>' : ''}</span><b>${eur(t.fee)}</b></div>
-      <div class="trow"><span>Frais de port${t.shipKnown ? ' <small class="mu">à partir de</small>' : ''}</span><b>${t.shipKnown ? eur(t.ship) : '<small class="mu" style="font:400 14px Barlow">selon le transporteur</small>'}</b></div>
-      <div class="trow big"><span>Total${t.shipKnown ? '' : ' hors port'}</span><b>${eur(t.total)}</b></div>
-    </div>`;
+    return `<div class="tot"><div class="trow big"><span>Total${t.shipKnown ? '' : ' hors port'}<br><small class="mu">Article ${eur(price)}, protection ${eur(t.fee)}${t.shipKnown ? `, port dès ${eur(t.ship)}` : ''}</small></span><b>${eur(t.total)}</b></div></div>`;
   }
 
   function estHtml(it, d) {
@@ -273,7 +268,7 @@
       <input id="veq" value="${esc(st.eq)}" placeholder="Nom à coter (ex. Mario Kart 8 Switch)" aria-label="Nom à coter">
       <div class="row">${game ? `<select id="vwant" aria-label="État"><option value="cib" ${wantNow() === 'cib' ? 'selected' : ''}>Complet</option><option value="loose" ${wantNow() === 'loose' ? 'selected' : ''}>Jeu seul</option><option value="neuf" ${wantNow() === 'neuf' ? 'selected' : ''}>Neuf scellé</option></select>` : ''}
         <button class="btn wide" data-vest="1" ${st.ebusy ? 'disabled' : ''}>${st.ebusy ? '<span class="spin">↻</span> Estimation…' : 'Estimer'}</button></div>
-      ${game ? '' : '<div class="p mu" style="font-size:13px">Jeu vidéo : ajoute la console au nom (PS4, Switch, DS…). Autre article : comparé aux annonces Vinted de la même marque, dans le même état.</div>'}`;
+      ${game ? '' : '<div class="p mu" style="font-size:13px">Pour un jeu, ajoute la console au nom.</div>'}`;
     if (st.est) {
       const { e, blocked } = st.est;
       if (e.est == null) out += `<div class="hint">Pas assez d'annonces fiables pour donner un prix. Raccourcis ou corrige le nom.</div>`;
@@ -288,10 +283,10 @@
           <span class="vd ${cls}">${verdict}</span>
           <div class="trow"><span>Coût total${d && d.ship != null ? '' : ' hors port'}</span><b>${eur(total)}</b></div>
           <div class="trow big"><span>Bénéfice potentiel</span><b class="${gain > 0 ? 'gain' : 'perte'}">${gain > 0 ? '+' : ''}${eur(gain)}</b></div>
-          <div class="p">D'après les ${esc(e.basis)}${e.conf ? `, confiance ${e.conf}` : ''}${e.flags.length ? `. ${esc(e.flags.join(', '))}` : ''}.</div>
+          ${e.conf === 'faible' ? '<div class="p">Prix peu sûr : peu d\'annonces comparables.</div>' : ''}
         </div>`;
       }
-      if (blocked.length) out += `<div class="hint">Sources indisponibles : ${blocked.map((id) => C.SOURCES.find((s) => s.id === id).name).join(', ')}. Débloque-les depuis l'onglet Prix pour une estimation plus sûre.</div>`;
+      if (blocked.length) out += `<div class="hint">Bloqué : ${blocked.map((id) => C.SOURCES.find((s) => s.id === id).name).join(', ')}. Débloque dans Prix.</div>`;
     }
     return out + '</div>';
   }
@@ -300,7 +295,7 @@
     if (!A.key() || st.keyForm) {
       return `<div class="sform vai-box">
         <div class="l" style="margin:0">Identifier par la photo</div>
-        <div class="p" style="font-size:14px">L'IA regarde les photos de l'annonce et reconnaît les jeux, même quand le titre dit juste « jeux PS5 ». Il faut une clé : Gemini, gratuite (aistudio.google.com, commence par AIza ou AQ.), ou Claude, payante (platform.claude.com, commence par sk-ant-).</div>
+        <div class="p" style="font-size:14px">L'IA reconnaît les jeux sur les photos. Il faut une clé : Gemini, gratuite (aistudio.google.com), ou Claude, payante (platform.claude.com).</div>
         <input id="vkey" type="password" autocomplete="off" placeholder="Clé API (AIza…, AQ.… ou sk-ant-…)" aria-label="Clé API" value="">
         <div class="row"><button class="btn wide" data-vkey="1">Enregistrer la clé</button>${A.key() ? '<button class="btn g" data-vkeycancel="1">Annuler</button>' : ''}</div>
       </div>`;
@@ -323,7 +318,7 @@
       const gain = sum != null ? Math.round((sum - total) * 100) / 100 : null;
       body = rows + (a.jeux.length > 1 && sum != null ? `<div class="trow big"><span>Revente des ${a.jeux.length} jeux</span><b>${eur(sum)}</b></div>
         <div class="trow"><span>Bénéfice potentiel (coût ${eur(total)})</span><b class="${gain > 0 ? 'gain' : 'perte'}">${gain > 0 ? '+' : ''}${eur(gain)}</b></div>` : '')
-        + '<div class="p mu" style="font-size:13px">Vérifie les titres sur les photos : l\'IA peut se tromper sur une jaquette peu lisible.</div>';
+        + '<div class="p mu" style="font-size:13px">L\'IA peut se tromper : vérifie sur les photos.</div>';
     }
     return `<div class="sform vai-box"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="l" style="margin:0">Identification par la photo</span><button class="linkb" data-vkeyedit="1">clé API</button></div>${body}</div>`;
   }
@@ -343,8 +338,8 @@
         ${meta.length ? `<div class="p mu">${esc(meta.join(', '))}</div>` : ''}
         ${priceBlock(it, d)}
         <div class="row"><a class="btn g wide" href="${esc(it.url)}">Voir sur Vinted</a><button class="btn g wide" data-vstock="1">Ajouter au stock</button></div>
-        ${aiHtml(it, d)}
         ${estHtml(it, d)}
+        ${aiHtml(it, d)}
         <div class="l">Description</div>
         ${st.dbusy && !d ? '<div class="hint"><span class="spin">↻</span> Chargement de l\'annonce…</div>'
           : d && d.description ? `<div class="vdesc">${esc(d.description)}</div>`

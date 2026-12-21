@@ -594,7 +594,7 @@
       <div class="v">${eur(e.est)}</div>
       <div class="econf">${e.conf ? `<span class="vd ${CONF[e.conf]}">Confiance ${e.conf}</span>` : ''}<small>${e.n} annonce${e.n > 1 ? 's' : ''} comparable${e.n > 1 ? 's' : ''}</small></div>
       ${statusHtml()}
-      ${v ? verdictHtml(v, e, costTxt) : '<div class="p enov">Entre le prix demandé en haut pour avoir le verdict.</div>'}
+      ${v ? verdictHtml(v, e, costTxt) : ''}
       ${kpiHtml(e)}
       ${condHtml()}
       <div class="row eact"><button class="btn g wide" data-estock="1">Ajouter au stock</button><button class="btn g wide" data-ecopy="1">${st.copied ? 'Titre copié' : 'Copier le titre'}</button></div>
@@ -665,9 +665,7 @@
       if (!st.res || st.busy || !h.length) return '';
       return `<details data-ed="hist"><summary>Dernières estimations <small>${h.length}</small></summary><div class="ehl">${histRows(h.slice(0, 15))}</div>${clr}</details>`;
     }
-    return `<div class="hint">Vêtements, chaussures, sacs, électronique, déco… Prends l'article en <b>photo</b>, tape son nom ou colle le <b>lien d'une annonce Vinted</b>.
-      L'appli reconnaît la marque, le modèle et l'état, puis compare aux annonces Vinted du même article.
-      <br><br>Les cotes de jeux vidéo restent dans « Jeux vidéo ».</div>
+    return `<div class="hint">Prends l'article en photo, tape son nom ou colle un lien Vinted.</div>
       ${h.length ? `<div class="tot ehome"><div class="l">Dernières estimations <small class="mu">(touche pour relancer)</small></div><div class="ehl">${histRows(h.slice(0, 15))}</div>${clr}</div>` : ''}`;
   }
   function liveText() {

@@ -36,7 +36,7 @@
     const q = fold(st.q).trim();
     if (q) list = list.filter((x) => fold(x.name + ' ' + (x.m ? x.m.plat : '')).includes(q));
     if (!list.length) {
-      return `<div class="hint">${q ? `Aucune cote pour « ${esc(st.q)} ».` : st.filter === 'mine' ? 'Tu n\'as pas encore ajouté de cote. Touche « Ajouter une cote ».' : 'Aucune cote pour l\'instant. Chaque jeu coté dans Prix, Lot ou Recherche arrive ici.'}</div>`;
+      return `<div class="hint">${q ? `Aucune cote pour « ${esc(st.q)} ».` : st.filter === 'mine' ? 'Tu n\'as pas encore ajouté de cote. Touche « Ajouter une cote ».' : 'Aucune cote pour l\'instant.'}</div>`;
     }
     const shown = list.slice(0, 400);
     return `<div class="gl head saved"><span style="text-align:left">Jeu</span><span>Cote</span></div>` + shown.map((x) => x.k === 'm'
@@ -64,18 +64,16 @@
       <input id="mcq" type="search" placeholder="Chercher dans mes cotes" aria-label="Chercher dans mes cotes" value="${esc(st.q)}">
       <div class="hist">${chip('all', `Toutes (${r.mine.length + r.app.length})`)}${chip('mine', `Les miennes (${r.mine.length})`)}${chip('app', `Trouvées par l'appli (${r.app.length})`)}</div>
       <div id="mclist">${listHtml()}</div>
-      <div class="cote tot">
-        <div class="l">Sauvegarde de tes cotes</div>
-        <div class="p">Tes cotes sont gardées sur ce téléphone, même après une mise à jour de l'appli. Sauvegarde-les de temps en temps (colle le texte dans une note).</div>
+      <div class="folds">${VH.fold('mcsave', 'Sauvegarde', `<div class="p">Tes cotes sont seulement sur ce téléphone. Copie-les dans une note de temps en temps.</div>
         <div class="row" style="margin-top:8px"><button class="btn g wide" data-mc="backup">Sauvegarder</button><button class="btn g wide" data-mc="restore">Restaurer</button></div>
-        ${st.restore ? `<textarea id="mcrest" placeholder="Colle ici ta sauvegarde de cotes"></textarea><div class="row" style="margin-top:8px"><button class="btn wide" data-mc="import">Importer</button></div>` : ''}
+        ${st.restore ? `<textarea id="mcrest" placeholder="Colle ici ta sauvegarde de cotes"></textarea><div class="row" style="margin-top:8px"><button class="btn wide" data-mc="import">Importer</button></div>` : ''}`)}
       </div>`;
   }
 
   // ------------------------------------------------------------ Flashcards
   function setupHtml() {
     const all = deck();
-    if (!all.length) return '<div class="hint">Pas encore de cotes à réviser. Ajoute tes cotes dans « Mes cotes », ou cote des jeux dans Prix ou Lot : toutes arrivent ici.</div>';
+    if (!all.length) return '<div class="hint">Pas encore de cotes à réviser. Cote des jeux dans Prix ou Lot.</div>';
     const p = prog(), cards = filtered(all), s = M.stats(cards, p);
     const plats = Object.entries(all.reduce((a, c) => { const k = c.plat || 'Autre'; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 10);
     const chip = (attr, v, cur, l) => `<button class="chip${cur === v ? ' on' : ''}" data-${attr}="${esc(v)}">${esc(l)}</button>`;
@@ -92,7 +90,7 @@
       <div class="l">Cartes par session</div>
       <div class="hist">${[10, 20, 50].map((n) => chip('fz', String(n), String(st.flSize), String(n))).join('')}</div>
       <button class="btn wide" data-fc="start" ${s.n ? '' : 'disabled'}>Commencer</button>
-      <div class="hint">Le jeu s'affiche : donne ta cote de tête, puis retourne la carte. À 20 % près (2 € près pour les petits jeux), c'est juste. Les cartes ratées reviennent plus souvent, celles que tu connais de plus en plus rarement.</div>`;
+      <div class="hint">Devine le prix, puis retourne la carte. À 20 % près, c'est juste.</div>`;
   }
   const filtered = (all) => all.filter((c) => (st.flPlat === 'all' || (c.plat || 'Autre') === st.flPlat) && (st.flSrc === 'all' || c.from === 'perso'));
   function start(only) {

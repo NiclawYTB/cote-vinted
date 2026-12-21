@@ -92,7 +92,7 @@
     const fix = c.active ? `Cote corrigée de ${pct(c.f - 1)} sur les jeux d'après ces ventes.`
       : c.n < c.minN ? `Pas encore de correction : il faut ${c.minN} ventes de jeux avec une cote (${c.n} pour l'instant).`
       : 'Pas de correction : tes ventes confirment la cote.';
-    return `<div class="cote tot"><div class="l">Précision de la cote jeux</div>
+    return VH.fold('prec', 'Précision de la cote jeux', `<div class="tot">
       <div class="trow"><span>Ventes de jeux comparées à leur cote</span><b>${c.n}</b></div>
       <div class="trow"><span>Écart médian entre cote et vente</span><b>${c.medErr} %</b></div>
       <div class="trow"><span>Vendus à ±20 % de la cote</span><b>${c.within20} sur ${c.n}</b></div>
@@ -101,7 +101,7 @@
       <div class="p">${fix}</div>
       ${c.exact >= 2 ? `<div class="p mu">${c.exact} ventes au prix exact de la cote : le prix de vente est prérempli avec la cote. Si tu as vendu à un autre prix, corrige-le (Modifier) pour que la mesure soit juste.</div>` : ''}
       <div class="p mu">Les articles vendus ensemble au même prix le même jour comptent pour une seule vente.</div>
-    </div>`;
+    </div>`);
   }
   function render() {
     if (rq) { if (window.cancelAnimationFrame) cancelAnimationFrame(rq); else clearTimeout(rq); rq = 0; }
@@ -116,36 +116,27 @@
     $('sm').innerHTML = `
       ${st.form ? formHtml(st.form) : ''}
       ${st.msg ? `<div class="hint">${esc(st.msg)}</div>` : ''}
-      <div class="cote tot">
-        <div class="l">En stock</div>
-        <div class="trow"><span>Coût d'achat de ${sum.nStock} article${sum.nStock > 1 ? 's' : ''}</span><b>${eur(sum.costStock)}</b></div>
-        <div class="trow"><span>Valeur estimée${sum.noEst ? ` <small class="mu">(${sum.noEst} sans cote)</small>` : ''}</span><b>${eur(sum.estStock)}</b></div>
-        <div class="trow big"><span>Bénéfice potentiel</span><b>${sum.potential >= 0 ? '+' : ''}${eur(sum.potential)}</b></div>
-        ${sum.sleeping ? `<div class="p">${sum.sleeping} article${sum.sleeping > 1 ? 's' : ''} en stock depuis plus de 60 jours : baisse le prix ou mets-les en lot.</div>` : ''}
-        <div class="l">Vendus</div>
+      <section class="res">
+        <div class="ekpi" style="margin-top:0"><div><span>Payé</span><b>${eur(sum.costStock)}</b><small>${sum.nStock} article${sum.nStock > 1 ? 's' : ''}</small></div><div><span>Valeur</span><b>${eur(sum.estStock)}</b><small>${sum.noEst ? `${sum.noEst} sans cote` : 'à la cote'}</small></div><div><span>Potentiel</span><b class="${sum.potential >= 0 ? 'gain' : 'perte'}">${sum.potential >= 0 ? '+' : ''}${eur(sum.potential)}</b><small>bénéfice</small></div></div>
+        ${sum.sleeping ? `<div class="alt">${sum.sleeping} article${sum.sleeping > 1 ? 's' : ''} en stock depuis plus de 60 jours</div>` : ''}
+        <div class="row"><button class="btn g wide" data-act="recote" ${st.recote ? 'disabled' : ''}>${st.recote ? `<span class="spin">↻</span> ${st.recote.done}/${st.recote.n}` : 'Mettre à jour les cotes'}</button></div>
+      </section>
+      <div class="folds">${VH.fold('sold', 'Mes ventes', `<div class="tot">
+        <div class="trow big"><span>Bénéfice total</span><b>${sign(sum.profit)}</b></div>
+        <div class="trow"><span>Ce mois-ci, ${sum.soldMonth} vente${sum.soldMonth > 1 ? 's' : ''}</span><b>${sign(sum.profitMonth)}</b></div>
         <div class="trow"><span>Chiffre d'affaires, ${sum.nSold} vente${sum.nSold > 1 ? 's' : ''}</span><b>${eur(sum.revenue)}</b></div>
-        <div class="trow big"><span>Bénéfice total</span><b>${sum.profit >= 0 ? '+' : ''}${eur(sum.profit)}</b></div>
-        <div class="trow"><span>Ce mois-ci (${sum.soldMonth} vente${sum.soldMonth > 1 ? 's' : ''})</span><b>${sum.profitMonth >= 0 ? '+' : ''}${eur(sum.profitMonth)}</b></div>
         <div class="trow"><span>Marge moyenne</span><b>${sum.margin != null ? sum.margin + ' %' : '—'}</b></div><div class="trow"><span>Délai de vente moyen</span><b>${sum.avgDays != null ? sum.avgDays + ' j' : '—'}</b></div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn g wide" data-act="recote" ${st.recote ? 'disabled' : ''}>${st.recote ? `<span class="spin">↻</span> ${st.recote.done}/${st.recote.n}` : 'Mettre à jour les cotes'}</button>
-          <button class="btn g wide" data-act="months">${st.months ? 'Masquer' : 'Détail par mois'}</button>
-        </div>
-        ${st.months ? monthsHtml() : ''}
-      </div>
-      ${precisionHtml()}
-      ${list.length ? list.map(itemHtml).join('') : `<div class="hint">${st.items.length ? 'Aucun article ici.' : 'Ton stock est vide. Touche « Ajouter », ou « Ajouter au stock » depuis l\'onglet Prix ou Lot.'}</div>`}
-      <div class="cote tot">
-        <div class="l">Sauvegarde</div>
-        <div class="p">Le stock est enregistré sur ce téléphone seulement : désinstaller l'appli l'efface. Sauvegarde-le de temps en temps (colle-le dans une note ou envoie-le-toi).</div>
+        <div class="row" style="margin-top:10px"><button class="btn g wide" data-act="months">${st.months ? 'Masquer' : 'Détail par mois'}</button></div>
+        ${st.months ? monthsHtml() : ''}</div>`, sum.nSold ? sign(sum.profit) : '')}${precisionHtml()}</div>
+      ${list.length ? list.map(itemHtml).join('') : `<div class="hint">${st.items.length ? 'Aucun article ici.' : 'Ton stock est vide.'}</div>`}
+      <div class="folds">${VH.fold('stsave', 'Sauvegarde', `<div class="p">Désinstaller l'appli efface le stock. Copie-le dans une note de temps en temps.</div>
         <div class="row" style="margin-top:8px;flex-wrap:wrap">
           <button class="btn g wide" data-act="backup">Sauvegarder</button>
           <button class="btn g wide" data-act="restore">Restaurer</button>
           <button class="btn g wide" data-act="csv">Copier en CSV</button>
         </div>
         ${st.restore ? `<textarea id="srest" placeholder="Colle ici ta sauvegarde (texte commençant par [ )"></textarea>
-          <div class="row" style="margin-top:8px"><button class="btn wide" data-act="import">Importer</button></div>` : ''}
-      </div>`;
+          <div class="row" style="margin-top:8px"><button class="btn wide" data-act="import">Importer</button></div>` : ''}`)}</div>`;
   }
 
   // ------------------------------------------------------------ Stock › Lots
@@ -158,8 +149,8 @@
       st.lot = null;
     }
     const list = all.filter((g) => !q || g.name.toLowerCase().includes(q) || g.items.some((i) => i.name.toLowerCase().includes(q)));
-    if (!all.length) return '<div class="hint">Aucun lot pour l\'instant. Dans l\'onglet Lot, touche « J\'achète ce lot » : tous ses articles arrivent ici, regroupés.</div>';
-    return `<div class="hint">${all.length} lot${all.length > 1 ? 's' : ''}. Touche un lot pour voir ses articles.</div>` + list.map((g) => `<button class="lotc" data-act="openlot" data-lot="${esc(g.id)}">
+    if (!all.length) return '<div class="hint">Aucun lot. Ils arrivent ici quand tu touches « J\'achète ce lot » dans Lot.</div>';
+    return list.map((g) => `<button class="lotc" data-act="openlot" data-lot="${esc(g.id)}">
         <span class="n">${esc(g.name)}</span>
         <span class="mu">${g.name.includes(fr(g.at)) ? '' : fr(g.at) + ', '}${g.n} article${g.n > 1 ? 's' : ''}, ${g.nSold} vendu${g.nSold > 1 ? 's' : ''}</span>
         <span class="bar"><i style="width:${g.pct}%"></i></span>
@@ -226,7 +217,7 @@
         <span>Achat<b>${eur(i.buy || 0)}</b><small class="mu">${fr(i.buyAt)}, ${esc(i.where || '')}</small></span>
         ${i.sold ? `<span>Vendu<b>${eur(i.sold.price)}</b><small class="mu">${fr(i.sold.at)}${d != null ? `, en ${d} j` : ''}</small></span>
           <span class="on">Bénéfice<b class="${p > 0 ? 'gain' : 'perte'}">${p > 0 ? '+' : ''}${eur(p)}</b></span>`
-        : `<span>Cote<b>${Number.isFinite(i.est) ? eur(i.est) : '—'}</b><small class="mu">${i.estAt ? fr(i.estAt) : 'à coter'}${i.conf ? ', confiance ' + i.conf : ''}</small></span>
+        : `<span>Cote<b>${Number.isFinite(i.est) ? eur(i.est) : '—'}</b><small class="mu">${i.estAt ? fr(i.estAt) : 'à coter'}</small></span>
           <span class="on">Potentiel<b class="${pot > 0 ? 'gain' : pot != null ? 'perte' : ''}">${pot != null ? (pot > 0 ? '+' : '') + eur(pot) : '—'}</b>${age != null && age > 60 ? '<small class="mu">en stock depuis ' + age + ' j</small>' : ''}</span>`}
       </div>
       ${i.note ? `<div class="hint" style="padding-bottom:6px">${esc(i.note)}</div>` : ''}

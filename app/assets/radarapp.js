@@ -299,17 +299,16 @@
     let html = '';
     if (!ws.length) {
       shownBody = null;
-      html += `<div class="hint">Ajoute une recherche à surveiller, par exemple « lot jeux wii » avec un prix max, puis appuie sur « Chercher maintenant » quand tu veux voir les nouvelles annonces. Chaque nouvelle annonce est cotée : tu ne vois que celles où il y a de la marge.
-        <br><br>Pour les lots, il faut une clé IA : elle lit les photos pour trouver les jeux.</div>
+      html += `<div class="hint">Ajoute une recherche : le radar ne montre que les annonces avec de la marge.</div>
         <div class="hist">${EX.map((q) => `<button class="chip" data-rex="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
       m.innerHTML = html;
       return;
     }
     const status = st.busy
       ? `<span class="spin">↻</span> Passage en cours : ${esc(st.now)}`
-      : `${st.last ? `Dernière recherche ${ago(st.last)}.` : 'Pas encore de recherche.'} ${st.soon ? `Attends ${Math.ceil(wait() / 1000)} s avant la suivante.` : 'Le radar ne cherche que quand tu appuies sur « Chercher maintenant ».'}`;
+      : `${st.last ? `Dernière recherche ${ago(st.last)}.` : 'Pas encore de recherche.'} ${st.soon ? `Attends ${Math.ceil(wait() / 1000)} s avant la suivante.` : ''}`;
     const stat = `<div class="rstat"><span>${status}</span>${st.busy ? '<button class="mini g" data-rstop="1">Stop</button>' : ''}</div>`;
-    html += `<div class="hint">Recherches automatiques coupées pour protéger ton compte Vinted (avertissement pour activité automatisée). Le radar cherche seulement à ta demande, une fois par minute au plus.</div>`;
+    html += `<div class="hint">Recherche à la demande seulement, pour protéger ton compte Vinted.</div>`;
     if (st.err === 'blocked') html += `<div class="hint">Vinted bloque le radar. Ouvre Vinted une fois pour passer la vérification, puis relance la recherche.</div><div class="row"><button class="btn wide" data-rshow="1">Ouvrir Vinted</button></div>`;
     else if (st.err) html += `<div class="hint">Le dernier passage a échoué : ${esc(st.err)}.</div>`;
     if (st.nokey && !A.key()) html += `<div class="hint">${st.nokey} lot${st.nokey > 1 ? 's' : ''} non lu${st.nokey > 1 ? 's' : ''} : ajoute ta clé IA dans l'onglet Lot (bouton Photo du lot) pour que le radar lise les photos.</div>`;
@@ -322,7 +321,7 @@
     const nAll = st.hits.length, nBon = st.hits.filter((h) => h.verdict === 'bon').length;
     html += `<div class="hist"><button class="chip${st.filter === 'bon' ? ' on' : ''}" data-rf="bon">Bonnes affaires (${nBon})</button><button class="chip${st.filter === 'all' ? ' on' : ''}" data-rf="all">Avec prix corrects (${nAll})</button></div>`;
     html += shown.length ? shown.map(hitHtml).join('')
-      : `<div class="hint">${st.last ? 'Rien pour l\'instant : aucune annonce sous ton prix d\'achat maximum.' : 'Appuie sur « Chercher maintenant » pour lancer la première recherche.'} Une bonne affaire, c'est un coût réel sous le prix d'achat max de l'onglet Lot, avec au moins ${R.MIN_PROFIT} € de bénéfice possible.</div>`;
+      : `<div class="hint">${st.last ? `Aucune bonne affaire (au moins ${R.MIN_PROFIT} € de bénéfice).` : 'Touche « Chercher maintenant ».'}</div>`;
     const first = m.firstElementChild;
     if (html === shownBody && first && first.classList.contains('rstat')) {
       if (stat !== shownStat) { first.outerHTML = stat; shownStat = stat; }

@@ -101,7 +101,7 @@
     if (r && r.status !== 'ok') return ICON[r.status] || '—';
     if (!stats || !stats.n && !Number.isFinite(stats.med)) return '<span class="mu">—</span>';
     if (stats.n === 0) return '<span class="mu">—</span>';
-    return `${eur(stats.med)}${stats.weak ? '<sup>*</sup>' : ''}${id === 'micromania' && !stats.used ? '<sup>neuf</sup>' : ''}`;
+    return `${eur(stats.med)}${id === 'micromania' && !stats.used ? '<sup>neuf</sup>' : ''}`;
   }
   const CONF = { 'élevée': '<i class="dot élevée"></i>', moyenne: '<i class="dot moyenne"></i>', faible: '<i class="dot faible"></i>' };
   const FLAG = { 'recherché': 'recherché', 'édition spéciale': 'édition spéciale', '1 à 3 € seulement': '1 à 3 €', 'données faibles': 'peu de données', 'aucune annonce fiable': 'pas de prix',
@@ -133,35 +133,33 @@
     const tot = L.totals(rows.map((r) => (r.e ? r.e.est : null)), st.askLot);
     const blocked = IDS.filter((id) => rows.some((r) => r.res[id] && ['blocked', 'login'].includes(r.res[id].status)));
 
+    const auto = rows.some((r) => wantOf(r) !== $('lcond').value);
+    const V3 = { bon: ['affaire', 'Bon prix'], juste: ['ok', 'Négocie'], cher: ['cher', 'Trop cher'] }[tot.verdict];
+    const kpi = (l, v, n) => `<div><span>${l}</span><b>${eur(v)}</b><small>${n}</small></div>`;
     $('lm').innerHTML = `
-      ${st.busy ? `<div class="hint">Recherche : ${done} jeux sur ${rows.length} (5 à 15 secondes par jeu, instantané pour les jeux déjà cotés)</div>` : ''}
-      ${nSaved && !st.busy ? `<div class="hint">${nSaved} cote${nSaved > 1 ? 's' : ''} reprise${nSaved > 1 ? 's' : ''} de la sauvegarde (moins de ${K.FRESH} jours). <button class="linkb" data-lforce="1">Tout recalculer</button></div>` : ''}
-      ${blocked.length ? `<div class="hint warn">${blocked.map((id) => `<button class="mini" data-show="${id}">${rows.some((r) => r.res[id] && r.res[id].status === 'login') ? 'Se connecter à' : 'Débloquer'} ${src(id).name}</button>`).join(' ')}</div>` : ''}
+      ${st.busy ? `<div class="hint"><span class="spin">↻</span> ${done} jeux sur ${rows.length}</div>` : ''}
+      ${blocked.length ? `<div class="warn">${blocked.map((id) => `<button class="mini" data-show="${id}">${rows.some((r) => r.res[id] && r.res[id].status === 'login') ? 'Se connecter à' : 'Débloquer'} ${src(id).name}</button>`).join(' ')}</div>` : ''}
       ${listingHtml()}
+      ${tot.priced ? `<section class="res"><div class="l">Achat max du lot</div><div class="v">${eur(tot.maxBuy)}</div>
+        <div class="side">${V3 ? `<span class="vd ${V3[0]}">${V3[1]}</span><span>${eur(st.askLot)} demandés</span>` : ''}<span class="mu">${tot.missing ? `${tot.missing} sans prix` : `${tot.priced} jeu${tot.priced > 1 ? 'x' : ''}`}</span></div>
+        <div class="ekpi">${kpi('Valeur', tot.sum, 'à l\'unité')}${kpi('En un lot', tot.quick, 'vente rapide')}${kpi('1re offre', tot.nego, 'pour négocier')}</div>
+        ${!st.busy ? `<div class="row">${st.bought && st.lotId ? '<button class="btn wide" id="lseelot">Voir dans le stock</button>' : `<button class="btn wide" id="lstock" ${st.bought ? 'disabled' : ''}>${st.bought ? 'Lot acheté, en stock' : "J'achète ce lot"}</button>`}</div>` : ''}
+      </section>` : ''}
       <div class="tw"><table class="lt">
-        <thead><tr><th>Jeu</th><th>Vinted</th><th>LBC</th><th>Micro.</th><th>Conseillé</th></tr></thead>
+        <thead><tr><th>Jeu</th><th>Vinted</th><th>Prix</th></tr></thead>
         <tbody>${rows.map((r, i) => {
           const e = r.e || { flags: [] };
           return `<tr data-i="${i}" class="${st.open === i ? 'sel' : ''}">
             <td class="g">${esc(r.query)}${(() => { const fl = rowFlags(r, e); return fl.length ? `<span class="fl">${esc(fl.join(', '))}</span>` : ''; })()}</td>
-            <td>${cell(r, 'vinted', r.s.vinted)}</td><td>${cell(r, 'lbc', r.s.lbc)}</td><td>${cell(r, 'micromania', r.s.mm)}</td>
-            <td class="c">${e.est != null ? `${CONF[e.conf] || ''}<b>${eur(e.est)}</b>` : '<span class="mu">—</span>'}</td></tr>
-            ${st.open === i ? `<tr class="det"><td colspan="5">${details(r)}</td></tr>` : ''}`;
+            <td>${cell(r, 'vinted', r.s.vinted)}</td>
+            <td class="c">${e.est != null ? `${CONF[e.conf] || ''}<b>${eur(e.est)}</b>` : `<span class="mu">${e.flags.includes('aucune annonce fiable') ? '—' : '<span class="spin">↻</span>'}</span>`}</td></tr>
+            ${st.open === i ? `<tr class="det"><td colspan="3">${details(r)}</td></tr>` : ''}`;
         }).join('')}</tbody></table></div>
-      ${rows.some((r) => wantOf(r) !== $('lcond').value) ? '<div class="hint">Game Boy, GBA, NES, Super Nintendo et N64 : cotés sans boîte. Si la boîte en carton est là, ajoute « complet » après le nom.</div>' : ''}
-      <div class="hint">Le point devant le prix indique la confiance : vert élevée, jaune moyenne, rouge faible. Une astérisque signale moins de 3 annonces, « neuf » qu'aucune fiche d'occasion n'a été trouvée chez Micromania. Touche une ligne pour le détail.</div>
-      ${tot.priced ? `<div class="cote tot">
-        <div class="l">Prix d'achat maximum du lot</div><div class="v">${eur(tot.maxBuy)}</div>
-        <div class="trow"><span>Valeur totale (vendus séparément)</span><b>${eur(tot.sum)}</b></div>
-        <div class="trow"><span>Prix du lot pour vendre vite</span><b>${eur(tot.quick)}</b></div>
-        <div class="trow"><span>Offre de départ conseillée</span><b>${eur(tot.nego)}</b></div>
-        ${tot.verdict ? `<span class="vd ${{ bon: 'affaire', juste: 'ok', cher: 'cher' }[tot.verdict]}">${{ bon: 'Bon prix, la marge est correcte', juste: 'Marge faible, négocie', cher: 'Trop cher pour revendre avec bénéfice' }[tot.verdict]} (${eur(st.askLot)} demandés)</span>` : ''}
-        <div class="p">${tot.priced} jeux estimés sur ${rows.length}${tot.missing ? `, ${tot.missing} sans prix fiable comptés 0 €` : ''}${tot.small ? `, dont ${eur(tot.small)} de jeux à 1–3 €` : ''}.</div>
-        <div class="p">Le lot rapide vaut 60 % de la valeur, l'achat maximum 40 % (20 % pour les jeux à 1–3 €) : ×2,5 en revendant au détail, +50 % en revendant le lot.</div>
-      </div>
-      ${!st.busy ? sellHtml() + negoHtml(tot) : ''}
-      <div class="row"><button class="btn g wide" id="lcopy">Copier le tableau</button>${st.bought && st.lotId ? '<button class="btn g wide" id="lseelot">Voir le lot dans le stock</button>' : `<button class="btn wide" id="lstock" ${st.bought ? 'disabled' : ''}>${st.bought ? 'Lot acheté, en stock' : "J'achète ce lot"}</button>`}</div>
-      ${st.bought ? planHtml() : ''}` : ''}`;
+      <div class="legend"><span><i class="dot élevée"></i>sûr</span><span><i class="dot moyenne"></i>à vérifier</span><span><i class="dot faible"></i>peu sûr</span></div>
+      ${auto ? '<div class="hint">Jeux rétro cotés sans boîte : ajoute « complet » au nom si elle est là.</div>' : ''}
+      ${st.bought ? planHtml() : ''}
+      ${tot.priced ? `<div class="folds">${!st.busy ? sellHtml() + negoHtml(tot) : ''}</div>
+      <div class="row"><button class="btn g wide" id="lcopy">Copier le tableau</button>${nSaved && !st.busy ? '<button class="btn g wide" data-lforce="1">Tout recalculer</button>' : ''}</div>` : ''}`;
   }
 
   // Annonce Vinted collée : résumé du prix réel (article + protection + port).
@@ -182,10 +180,10 @@
   function negoHtml(tot) {
     const msgs = LP.messages(tot, st.askLot);
     if (!msgs.length) return '';
-    return `<div class="tot nego"><div class="l">Message au vendeur</div>
+    return VH.fold('nego', 'Message au vendeur', `<div class="tot nego">
       ${msgs.map((m, k) => `<div class="msg"><div class="p"><b>${esc(m.label)}</b></div><div class="mtext">${esc(m.text)}</div>
         <button class="linkb" data-lmsg="${k}">${st.copied === 'm' + k ? 'Copié' : 'Copier'}</button></div>`).join('')}
-      <div class="p">Sur Vinted, tu peux aussi faire l'offre avec « Faire une offre » et envoyer ce message en même temps.</div></div>`;
+</div>`);
   }
 
   // Vendre à l'unité ou en lot (v41) : trois façons de revendre, la conseillée en premier plan.
@@ -194,11 +192,10 @@
     if (!c.best) return '';
     const line = (o) => `<div class="trow${o.id === c.best ? ' big' : ''}"><span>${o.id === c.best ? '✓ ' : ''}${esc(o.label)}, ${o.count} annonce${o.count > 1 ? 's' : ''}<small class="mu"> · ${eur(o.perListing)} par annonce${o.profit != null ? ` · ${o.profit >= 0 ? '+' : ''}${eur(o.profit)}` : ''}</small></span><b>${eur(o.revenue)}</b></div>`;
     const order = [c.options.find((o) => o.id === c.best), ...c.options.filter((o) => o.id !== c.best)];
-    return `<div class="tot sell"><div class="l">Vendre à l'unité ou en lot ?</div>
+    return VH.fold('sell', 'Vendre à l\'unité ou en lot ?', `<div class="tot sell">
       ${order.map(line).join('')}
       <div class="p">${esc(c.why)}</div>
-      <div class="p mu">Estimations : un mini-lot se vend environ ${Math.round((1 - LP.LOT_RATE) * 100)} % sous la somme de ses jeux, un lot complet environ ${Math.round((1 - LP.WHOLE_RATE) * 100)} % dessous. Le détail jeu par jeu apparaît dans le plan de revente une fois le lot acheté.</div>
-    </div>`;
+    </div>`);
   }
 
   // Plan de revente (une fois le lot acheté).

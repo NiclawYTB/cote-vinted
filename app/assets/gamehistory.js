@@ -92,10 +92,10 @@
     const pct = change && change.pct != null ? (change.pct > 0 ? '+' : '') + String(change.pct).replace('.', ',') + ' %' : '—';
     const count = dc ? (dc.value > 0 ? '+' : '') + dc.value + ' annonce(s)' : '—';
     const scoreText = last ? (scoreOf(last) == null ? confidenceLabel(last) : scoreOf(last) + '/100 · ' + confidenceLabel(last)) : '—';
-    const scoreEvolution = scoreChange == null ? 'Score numérique disponible à partir des nouveaux relevés.' : 'Variation sur la période : ' + (scoreChange > 0 ? '+' : '') + scoreChange + ' points';
+    const scoreEvolution = scoreChange == null ? '' : 'Variation sur la période : ' + (scoreChange > 0 ? '+' : '') + scoreChange + ' points';
     const buttons = [7, 30, 90].map((d) => '<button type="button" class="chip gh-period ' + (Number(days) === d ? 'on' : '') + '" data-gh-days="' + d + '" aria-pressed="' + (Number(days) === d) + '">' + d + ' j</button>').join('');
-    return '<section class="gh" aria-label="Historique des cotes"><div class="gh-head"><b>Historique de la cote</b><div class="gh-periods">' + buttons + '</div></div>' +
-      (ps.length ? '<div class="gh-note">' + ps.length + ' relevé(s) sur ' + days + ' jours · depuis le ' + new Date(first.at).toLocaleDateString('fr-FR') + '</div>' : '<div class="gh-note">Les relevés commencent après chaque calcul réel. Aucun ancien prix n’est reconstitué.</div>') +
+    return '<section class="gh" aria-label="Historique des cotes"><div class="gh-head"><div class="gh-periods">' + buttons + '</div></div>' +
+      (ps.length ? '<div class="gh-note">' + ps.length + ' relevé(s) sur ' + days + ' jours · depuis le ' + new Date(first.at).toLocaleDateString('fr-FR') + '</div>' : '<div class="gh-note">Aucun relevé pour l’instant.</div>') +
       '<div class="gh-metric"><div><b>Prix estimé</b><span>' + (last ? eur(last.price) : '—') + '</span><small>Précédent : ' + (prev ? eur(prev.price) : '—') + ' · Variation : ' + money + ' (' + pct + ')</small></div>' + chart(ps, 'price', 'Évolution du prix estimé') + '</div>' +
       '<div class="gh-metric"><div><b>Annonces exploitables</b><span>' + (last ? last.count : '—') + '</span><small>Variation sur la période : ' + count + '</small></div>' + chart(ps, 'count', 'Évolution du nombre d’annonces') + '</div>' +
       '<div class="gh-metric"><div><b>Fiabilité de la cote</b><span>' + esc(scoreText) + '</span><small>' + esc(scoreEvolution) + '</small></div>' + chart(ps, 'confidenceScore', 'Évolution du score de fiabilité', scoreOf) + '</div></section>';

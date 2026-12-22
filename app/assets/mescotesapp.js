@@ -9,6 +9,7 @@
     mine: store.get('mescotes', []), filter: 'all', q: '', form: null, del: false, msg: '', restore: false,
     fl: null, flPlat: 'all', flSrc: 'all', flSize: 20,
   };
+  VH.reloadMine = () => { st.mine = store.get('mescotes', []); }; // après une restauration
   const saveMine = () => store.set('mescotes', st.mine);
   const prog = () => store.get('flash', {});
   let FR = null;
@@ -64,9 +65,9 @@
       <input id="mcq" type="search" placeholder="Chercher dans mes cotes" aria-label="Chercher dans mes cotes" value="${esc(st.q)}">
       <div class="hist">${chip('all', `Toutes (${r.mine.length + r.app.length})`)}${chip('mine', `Les miennes (${r.mine.length})`)}${chip('app', `Trouvées par l'appli (${r.app.length})`)}</div>
       <div id="mclist">${listHtml()}</div>
-      <div class="folds">${VH.fold('mcsave', 'Sauvegarde', `<div class="p">Tes cotes sont seulement sur ce téléphone. Copie-les dans une note de temps en temps.</div>
-        <div class="row" style="margin-top:8px"><button class="btn g wide" data-mc="backup">Sauvegarder</button><button class="btn g wide" data-mc="restore">Restaurer</button></div>
-        ${st.restore ? `<textarea id="mcrest" placeholder="Colle ici ta sauvegarde de cotes"></textarea><div class="row" style="margin-top:8px"><button class="btn wide" data-mc="import">Importer</button></div>` : ''}`)}
+      <div class="folds">${VH.fold('mcsave', 'Sauvegarde', `<div class="p">Stock, tes cotes, flashcards et réglages en un seul texte, à coller dans une note.</div>
+        <div class="row" style="margin-top:8px"><button class="btn g wide" data-mc="backup">Tout sauvegarder</button><button class="btn g wide" data-mc="restore">Restaurer</button></div>
+        ${st.restore ? `<textarea id="mcrest" placeholder="Colle ici ta sauvegarde (nouvelle ou ancienne)"></textarea><div class="row" style="margin-top:8px"><button class="btn wide" data-mc="import">Importer</button></div>` : ''}`)}
       </div>`;
   }
 
@@ -152,11 +153,6 @@
     saved: { head: '<button class="back" data-back="1">‹ Catalogue</button><h2 class="h2">Mes cotes</h2>', body: savedBody },
     flash: { head: '<button class="back" data-mc="toSaved">‹ Mes cotes</button><h2 class="h2">Flashcards</h2>', body: flashBody },
   };
-  function copy(text, ok) {
-    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); st.msg = ok; } catch (_) { st.msg = 'Copie impossible'; }
-    ta.remove();
-  }
   // Renvoie true si le clic est traité ici (puis le Catalogue redessine).
   function click(t, view) {
     let b;
@@ -179,17 +175,12 @@
       } else if (a === 'del') {
         if (!st.del) { st.del = true; return true; }
         st.mine = st.mine.filter((m) => m.id !== st.form.id); saveMine(); st.form = null; st.del = false; st.msg = 'Cote supprimée.';
-      } else if (a === 'backup') copy(JSON.stringify({ mescotes: st.mine }), `Sauvegarde copiée (${st.mine.length} cote${st.mine.length > 1 ? 's' : ''}) : colle-la dans une note.`);
+      } else if (a === 'backup') st.msg = VH.backupAll();
       else if (a === 'restore') st.restore = !st.restore;
       else if (a === 'import') {
-        let d = null; try { d = JSON.parse($('mcrest').value); } catch (_) {}
-        const list = d && Array.isArray(d.mescotes) ? d.mescotes : Array.isArray(d) ? d : null;
-        if (!list) { st.msg = 'Sauvegarde illisible : colle le texte complet copié avec « Sauvegarder ».'; return true; }
-        const map = new Map(st.mine.map((m) => [m.id, m]));
-        let added = 0;
-        for (const m of list) if (m && m.id && m.name && Number.isFinite(m.cote)) { if (!map.has(m.id)) added++; map.set(m.id, m); }
-        st.mine = [...map.values()].sort((x, y) => y.at - x.at); saveMine(); st.restore = false;
-        st.msg = `${added} cote${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}.`;
+        const r = VH.restoreAll($('mcrest').value);
+        if (!r) { st.msg = 'Sauvegarde illisible : colle le texte complet copié avec « Tout sauvegarder ».'; return true; }
+        st.restore = false; st.msg = VH.sauvegarde.summary(r);
       }
       return true;
     }

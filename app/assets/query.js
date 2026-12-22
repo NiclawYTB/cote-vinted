@@ -446,6 +446,31 @@
   const FAKE = /\b(repro|reproduction|contrefacon|fausse cartouche|faux|fausse|bootleg|fake|copie)\b/;
   // Taille de vêtement donnée par Vinted (size_title) : ce n'est pas un jeu.
   const SIZE = /^(xxs|xs|s|m|l|xl|xxl|xxxl|\d?xl|\d{2}|\d{2} ?[/-] ?\d{2}|t ?\d{1,2}|\d{1,2} ans|\d{1,2} mois|eu ?\d{2}|w\d{2}.*)$/i;
+  // Deux jeux vendus ensemble avec « et » ou « & » (« Mario Kart 8 Deluxe et Zelda Switch »), v44. On coupe le titre à chaque
+  // « et » / « & » ; si un morceau contient déjà tout le nom cherché et qu'un autre nomme un autre jeu (2 mots, ou un jeu très
+  // connu, ou un autre numéro), c'est un lot. « Ratchet & Clank », « Mario & Sonic », « La princesse et la grenouille » :
+  // le nom prend tous les morceaux, il ne reste rien en plus.
+  const PAIR_NOISE = new Set(('teste testee testes testees fonctionnel fonctionnelle fonctionne propre rapide envoi envoie expedition soigne soignee main propres remise possible livraison livre offert offerte offerts protege protection emballage emballe ' +
+    'nickel parfait parfaite impeccable comme facture garantie garanti original originale originaux authentique officiel prix ferme negociable boitier boite boites jaquette jaquettes notice notices manuel carte cartes code point points vip poster map plan livret ' +
+    'complet complete rare collector steelbook francais anglais multi langue langues nouveau jamais ouvert ouverte ouverts utilise utilisee joue jouee peu bien super top cd dvd disque disques cartouche cartouches jeu jeux console switch envoyer envoye suivi suivie ' +
+    'mondial relay remis entier entiere soin petit petite prevoir voir photo photos plus son sa ses tout toute tous dans plastique origine etui fourni fournis inclus incluse').split(' '));
+  const FAMOUS = new Set('minecraft fortnite fifa zelda splatoon tetris pokemon mario kirby sonic metroid pikmin bayonetta overwatch skyrim fallout cyberpunk uncharted battlefield tekken naruto crash spyro rayman spiderman'.split(' '));
+  function pair(qa, title, canon, plats, noise) {
+    const raw = String(title || '');
+    if (!/\bet\b|&|\band\b/i.test(raw)) return false;
+    const parts = raw.split(/\s+et\s+|\s*&\s*|\s+and\s+/i).map((p) => analyze(canon(p), plats, noise));
+    if (parts.length < 2 || !qa.names.length) return false;
+    // Plus petite suite de morceaux qui contient tout le nom (« Ratchet » + « Clank PS4 ») : les autres sont en plus.
+    const has = (a, b) => qa.names.every((w) => parts.slice(a, b).some((p) => p.names.some((x) => x === w || near(w, x))));
+    let from = -1, to = -1;
+    for (let len = 1; len < parts.length && from < 0; len++) for (let a = 0; a + len <= parts.length; a++) if (has(a, a + len)) { from = a; to = a + len; break; }
+    if (from < 0) return false;
+    return parts.some((p, k) => {
+      if (k >= from && k < to) return false;
+      const other = p.names.filter((w) => !/^\d+$/.test(w) && w.length > 2 && !PAIR_NOISE.has(w) && !qa.names.some((q) => near(q, w)));
+      return other.length >= 2 || other.some((w) => FAMOUS.has(w)) || (p.names.some((w) => qa.names.includes(w)) && p.nums.length > 0 && p.nums.some((n) => !qa.nums.includes(n)));
+    });
+  }
   function offTopic(qc, ct, item, titlePlats) {
     const m = (re) => { const x = ct.match(re); return x && !qc.includes(x[0]) ? x[0] : null; };
     if (m(MERCH) || (!titlePlats.length && m(MERCH_NOPLAT)) || (item && item.size && SIZE.test(String(item.size).trim()))) return 'produit dérivé';
@@ -593,7 +618,7 @@
 
   // Mesures (test/stress_names.js) : remplacer la liste protégée par une autre.
   const setProtect = (words) => { PROTECT = new Set(words); FIXED.clear(); };
-  const api = { analyze, near, dist, foldWord, otherVersion, spinOff, optional, sequel, bundle, offTopic, fix, stripCond, stripLabel, toEnglish, forSource, setProtect, ONE_LANG };
+  const api = { pair, analyze, near, dist, foldWord, otherVersion, spinOff, optional, sequel, bundle, offTopic, fix, stripCond, stripLabel, toEnglish, forSource, setProtect, ONE_LANG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).query = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

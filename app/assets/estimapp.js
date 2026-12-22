@@ -263,9 +263,41 @@
   // État visé : choisi à la main, sinon celui de l'annonce, sinon celui vu sur la photo.
   const etatOf = () => { const c = E.condOf(condSel()); return c ? c.label : (st.listing && st.listing.cond) || (st.info && st.info.etat) || ''; };
   const etatSrc = () => (condSel() ? '' : st.listing && st.listing.cond ? 'annonce' : st.info && st.info.etat && !st.info.typed ? 'photo' : '');
+  // ------------------------------------------------------------ catégorie et mots interdits (filtres.js, v44)
+  const F = VH.filtres, X = VH.exclusions;
+  const offWords = () => store.get('exclOff', []);
+  const catSel = () => $('ecat').value; // '' = automatique
+  const catFor = (i, q) => catSel() || F.catOf(i, q || (i && (i.typed || i.recherche)) || '');
+  const queryText = (i) => [i.typed || i.recherche, i.marque, i.modele].filter(Boolean).join(' ');
+  // Annonces à comparer : bonne catégorie, sans mot interdit (ceux de base et « mes mots »). Aucune requête.
+  function sift(items, i, my) {
+    const k = catFor(i), list = F.words(k, queryText(i)), off = offWords();
+    const r = F.clean(items, k, list, off, !!catSel() || k === 'console');
+    const mine = my ? X.filter(r.items, my, true) : { items: r.items, removed: 0 };
+    const strip = F.stripper(list, off);
+    // Console cherchée sans précision : « Slim » et « Fat » comptent (pas « Pro », bien plus chère).
+    const fat = k === 'console' && !/\b(slim|fat)\b/i.test(queryText(i));
+    const title = (t) => { let s = strip ? strip(t) : t; if (fat) s = s.replace(/\b(slim|fat)\b/gi, ' '); return s; };
+    return { k, list, removed: r.removed + mine.removed, items: strip || fat ? mine.items.map((x) => ({ ...x, t0: x.title, title: title(x.title) })) : mine.items };
+  }
+  // Catégorie choisie à la main et contraire au type deviné : le type est oublié.
+  const infoFor = (i, k) => { const c = F.cat(k); const t = catSel() && i.type && E.typeOf(i.type); return t && c.types && !c.types.includes(t.k) ? { ...i, type: '' } : i; };
   function compute() {
     if (!st.info) return;
-    st.res = E.estimate({ ...st.info, etat: etatOf() }, st.items, { exclude: st.listing && st.listing.id, ebay: st.ebay && st.ebay.items, sold: st.sold, calib: VH.calib && VH.calib.get(st.info) });
+    const my = store.get('exclT', ''), S0 = sift(st.items, st.info, my);
+    const some = (l) => (l && l.length ? sift(l, st.info, my).items : l);
+    st.sift = S0;
+    st.res = E.estimate({ ...infoFor(st.info, S0.k), etat: etatOf() }, S0.items, { exclude: st.listing && st.listing.id, ebay: some(st.ebay && st.ebay.items), sold: some(st.sold), calib: VH.calib && VH.calib.get(st.info) });
+    if (st.res && st.res.comps) for (const c of st.res.comps) if (c.t0) c.title = c.t0;
+  }
+  function exclHtml() {
+    if (!st.res || !st.sift) return '';
+    const s = st.sift, off = offWords(), my = store.get('exclT', '');
+    const all = [...my.split(',').map((x) => x.trim()).filter(Boolean), ...F.active(s.list, off).map((w) => w.label)];
+    return `<details data-ed="excl"><summary>Mots exclus <small>${esc(all.slice(0, 3).join(', '))}${all.length > 3 ? ` +${all.length - 3}` : ''}${s.removed ? ` · ${s.removed} écartée${s.removed > 1 ? 's' : ''}` : ''}</small></summary>
+      <div class="p">Mots de base pour « ${esc(F.cat(s.k).l)} ». Touche × pour en garder un.</div>
+      ${F.panel(s.list, off, F.count(s.list, st.items))}
+      <input id="exclT" type="text" value="${esc(my)}" placeholder="Mes mots, séparés par des virgules" aria-label="Mes mots à exclure, séparés par des virgules"></details>`;
   }
   // Nom affiché : marque + modèle ; sans marque ni modèle, la recherche complète (« Pull jacquard nordique homme »), pas juste « pull ».
   const cap = (x) => (x ? x[0].toUpperCase() + x.slice(1) : '');
@@ -283,7 +315,11 @@
   // Requêtes : le texte tapé d'abord (s'il y en a un), puis celles de l'estimateur, de la plus précise à la plus large.
   // 4 au plus : la 1re donne le premier prix, les autres partent ensemble s'il manque des annonces.
   // Texte tapé : la recherche part nettoyée (sans taille, couleur ni état) grâce au dictionnaire des marques.
-  const queriesOf = (i) => { const b = E.searchQueries(i, i.typed || ''); return (b.length ? b : i.typed ? [i.typed] : []).slice(0, 4); };
+  // Console : « console PS4 » d'abord, sinon Vinted renvoie surtout des jeux PS4.
+  const queriesOf = (i) => {
+    const b = E.searchQueries(i, i.typed || ''), q = (b.length ? b : i.typed ? [i.typed] : []).slice(0, 4);
+    return q.length && catFor(i) === 'console' && !/console/i.test(q[0]) ? [`console ${q[0]}`, ...q].slice(0, 4) : q;
+  };
 
   function reset() {
     st.err = null; st.info = null; st.items = []; st.ebay = null; st.res = null; st.thumbs = []; st.tiny = ''; st.listing = null; st.copied = false;
@@ -467,7 +503,7 @@
     const c0 = st.res.comps && st.res.comps[0];
     const th = st.tiny || (/^https?:/.test(st.thumbs[0] || '') ? st.thumbs[0] : '') || (c0 && /^https?:/.test(c0.img || '') ? c0.img : '');
     h.unshift({ at: Date.now(), q, label: label(i) || q, est: st.res.est, etat: etatOf(), bm: st.res.buyMax ?? undefined, buy: st.price ?? undefined,
-      url: url || undefined, lt: st.listing ? st.listing.title : undefined, th: th || undefined, i: keep });
+      url: url || undefined, lt: st.listing ? st.listing.title : undefined, th: th || undefined, c: catSel() || undefined, i: keep });
     let nd = 0;
     for (const x of h) if (x.th && /^data:/.test(x.th) && ++nd > 5) delete x.th;
     store.set('estH', h.slice(0, 15));
@@ -476,6 +512,7 @@
   function relaunch(x) {
     const c = E.condOf(x.etat);
     $('econd').value = c ? c.k : '';
+    $('ecat').value = x.c || '';
     setPrice(Number.isFinite(x.buy) ? x.buy : null);
     if (x.i && Object.keys(x.i).length) {
       const id = itemId(x.url);
@@ -486,7 +523,7 @@
   // ------------------------------------------------------------ rendu
   // Zones fixes de #em (voir index.html) : chacune n'est redessinée que si son HTML change.
   const Z = {};
-  ['eTop', 'eId', 'eTh', 'eNm', 'eFix', 'eSum', 'eCond', 'eComps', 'eCalc', 'eOther', 'eHome', 'eLive'].forEach((id) => { Z[id] = $(id); });
+  ['eTop', 'eId', 'eTh', 'eNm', 'eFix', 'eSum', 'eCond', 'eComps', 'eCalc', 'eExcl', 'eOther', 'eHome', 'eLive'].forEach((id) => { Z[id] = $(id); });
   function put(id, html) {
     const el = Z[id];
     if (el._h === html) return;
@@ -502,7 +539,7 @@
 
   function topHtml() {
     let h = '';
-    if (st.game) h += `<div class="sform"><div class="p" style="margin:0">C'est un jeu vidéo ou une console : la cote « Jeux vidéo » est plus précise (bonne console, complet ou sans boîte).</div><button class="btn g" data-egame="1">Coter « ${esc(st.game)} » en jeu vidéo</button></div>`;
+    if (st.game && catFor(st.info, st.game) !== 'console') h += `<div class="sform"><div class="p" style="margin:0">C'est un jeu vidéo ou une console : la cote « Jeux vidéo » est plus précise (bonne console, complet ou sans boîte).</div><button class="btn g" data-egame="1">Coter « ${esc(st.game)} » en jeu vidéo</button></div>`;
     if (st.key) {
       h += `<div class="sform"><div class="l" style="margin:0">Clé IA pour lire les photos</div>
         <div class="p" style="font-size:14px">Gemini, gratuite (aistudio.google.com, « Get API key », commence par AIza ou AQ.), ou Claude, payante (platform.claude.com, commence par sk-ant-). C'est la même clé que pour les lots.</div>
@@ -683,6 +720,7 @@
     put('eCond', byCondHtml());
     put('eComps', compsHtml());
     put('eCalc', calcHtml());
+    put('eExcl', exclHtml());
     put('eOther', otherHtml());
     put('eHome', homeHtml());
     const lt = liveText();
@@ -715,12 +753,14 @@
     const info = { ...E.parseQuery(typed, r.items.concat(brand ? [{ brand }] : [])), typed, etat: (d && d.cond) || it.cond || '' };
     if (brand) info.marque = brand;
     let items = r.items;
-    let e = E.estimate(info, items, { exclude: it.id });
+    // Mêmes mots interdits que l'écran Prix, catégorie devinée.
+    const est1 = () => { const k = F.catOf(info, typed), list = F.words(k, typed), c = F.clean(items, k, list, offWords(), k === 'console'); return E.estimate(info, c.items, { exclude: it.id }); };
+    let e = est1();
     const rest = queriesOf(info).filter((x) => keyOf(x) !== keyOf(typed));
     if (e.n < 12 && rest.length) {
       const rs = await Promise.all(rest.map((q) => vSearch(q, 'srch')));
       for (const r2 of rs) if (r2.status === 'ok') items = items.concat(r2.items);
-      e = E.estimate(info, items, { exclude: it.id });
+      e = est1();
     }
     return { e: { est: e.est, basis: e.basis || '', conf: e.conf, flags: e.flags || [] }, blocked: [], name, tout: e, id: it.id };
   }
@@ -772,6 +812,16 @@
   $('eprice').addEventListener('input', (e) => { st.price = money(e.target.value); listPrice = null; render(); });
   $('eprice').addEventListener('change', () => saveHist());
   $('econd').addEventListener('change', onCond);
+  $('ecat').innerHTML = '<option value="">Catégorie : auto</option>' + F.CATS.map((c) => `<option value="${c.k}">${esc(c.l)}</option>`).join('');
+  // Catégorie changée : tri refait sur les annonces déjà là. Console choisie ou quittée : la recherche change, on relance.
+  $('ecat').addEventListener('change', () => {
+    if (!st.info || st.busy) return;
+    const q = queriesOf(st.info)[0];
+    if (q && st.used.length && !st.used.some((u) => keyOf(u) === keyOf(q))) { go0('info', { info: st.info, thumbs: st.thumbs, tiny: st.tiny, listing: st.listing }); return; }
+    onCond();
+  });
+  $('em').addEventListener('click', (e) => { const b = e.target.closest('[data-bw]'); if (b) { store.set('exclOff', F.toggle(offWords(), b.dataset.bw)); onCond(); } });
+  $('em').addEventListener('change', (e) => { if (e.target.id === 'exclT') { store.set('exclT', e.target.value); onCond(); } });
   const efl = document.querySelector('label[for="efile"]');
   if (efl) efl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('efile').click(); } });
   $('efile').addEventListener('change', async (e) => {
@@ -881,7 +931,7 @@
     correct: (f) => correct(f),
     fromImages: (srcs) => { open(); go0('photos', { sources: srcs }); },
     fromUrl: (u) => { open(); $('eq').value = u; go0('url', u); },
-    search: (q, buy) => { open(); $('eq').value = q; if (buy != null) $('eprice').value = String(buy).replace('.', ','); go(); },
+    search: (q, buy, cat) => { open(); $('ecat').value = cat || ''; $('eq').value = q; if (buy != null) $('eprice').value = String(buy).replace('.', ','); go(); },
     _cache: () => { vCache.clear(); lCache.clear(); }, // tests
     _sold: SOLD, _st: st, // tests
   };

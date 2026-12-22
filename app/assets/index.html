@@ -364,6 +364,19 @@
   .legend{display:flex;gap:14px;font-size:13px;color:var(--mu)}
   .lt td.g{font-size:16px}.lt td.g .fl{font-size:13px}.lt td{padding:11px 6px}.lt td.c b{font-size:21px}
   #lq{min-height:104px}
+  /* v44 : mots interdits de base, chacun avec sa croix */
+  .bw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .bw .p{margin:0}
+  .bw .chip{min-height:40px;padding:4px 6px 4px 12px;display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:15px}
+  .bw .chip small{color:var(--mu);font-size:13px}
+  .bw .bwx i{font:400 20px/1 Barlow,sans-serif;width:26px;text-align:center;color:var(--mu)}
+  .bw .bwo{padding-right:12px;border-style:dashed;color:var(--mu)}
+  #eExcl .bw .chip{min-height:44px}
+  #eExcl input{margin-bottom:12px}
+  .svr{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #ecat,#econd,#vcat,#vorder{flex:1 1 0;min-width:0;width:auto;text-overflow:ellipsis}
+  .sitem .items.sform{margin-bottom:12px}
+  #vm > .fold{border-bottom:0;margin-bottom:8px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -395,6 +408,9 @@
       <label class="btn g" for="efile" tabindex="0" role="button">Photo</label>
       <input id="efile" type="file" accept="image/*" multiple hidden>
       <input id="eprice" inputmode="decimal" placeholder="Prix d'achat" aria-label="Prix d'achat">
+    </div>
+    <div class="row opts">
+      <select id="ecat" aria-label="Catégorie"></select>
       <select id="econd" aria-label="État"><option value="">État : auto</option><option value="nwt">Neuf avec étiquette</option><option value="nwot">Neuf sans étiquette</option><option value="tbe">Très bon état</option><option value="be">Bon état</option><option value="sat">Satisfaisant</option></select>
     </div>
   </div>
@@ -427,7 +443,8 @@
     </form>
     <div class="row opts">
       <select id="vorder" aria-label="Tri"><option value="relevance">Pertinence</option><option value="newest_first">Plus récents</option><option value="price_low_to_high">Prix croissant</option><option value="price_high_to_low">Prix décroissant</option></select>
-      <input id="vmax" inputmode="decimal" placeholder="Prix max" aria-label="Prix maximum" style="flex:0 0 34%">
+      <input id="vmax" inputmode="decimal" placeholder="Prix max" aria-label="Prix maximum" style="flex:0 0 26%">
+      <select id="vcat" aria-label="Catégorie"></select>
     </div>
     </div>
     <div id="radH" hidden>
@@ -455,6 +472,7 @@
   <div id="eCond" hidden></div>
   <div id="eComps" hidden></div>
   <div id="eCalc" hidden></div>
+  <div id="eExcl" hidden></div>
   <div id="eOther" hidden></div>
   <div id="eHome" hidden></div>
   <div id="eLive" class="vh" role="status" aria-live="polite"></div>
@@ -475,6 +493,7 @@
 <script src="query.js"></script>
 <script src="editions.js"></script>
 <script src="lot.js"></script>
+<script src="filtres.js"></script>
 <script src="confidence.js"></script>
 <script src="cotes.js"></script>
 <script src="vparse.js"></script>
@@ -483,6 +502,7 @@
 <script src="ai.js"></script>
 <script src="lotplan.js"></script>
 <script src="stock.js"></script>
+<script src="sauvegarde.js"></script>
 <script src="app.js"></script>
 <script src="lotapp.js"></script>
 <script src="stockapp.js"></script>

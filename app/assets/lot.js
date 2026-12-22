@@ -99,7 +99,12 @@
   // Résultat gardé en mémoire : la même annonce est comparée plusieurs fois (tri des états, cote complet, cote jeu seul, et à
   // chaque nouvelle réponse d'un site). Le résultat n'est jamais modifié par ceux qui le lisent.
   const MATCH = new Map();
+  // Mots interdits remis par l'utilisateur (croix, voir filtres.js) : pendant fn, ces mots sont enlevés des titres avant le tri.
+  let STRIP = null;
+  function withStrip(strip, fn) { const old = STRIP; STRIP = strip || null; try { return fn(); } finally { STRIP = old; } }
+  const T0 = (t) => (STRIP && typeof t === 'string' ? STRIP(t) : t);
   function matchWhy(query, title, item) {
+    if (STRIP) return matchNow(query, T0(title), item);
     if (typeof query !== 'string' || typeof title !== 'string') return matchNow(query, title, item);
     const k = query + '\n' + title + '\n' + ((item && item.size) || '');
     let r = MATCH.get(k);
@@ -113,6 +118,15 @@
     const fx = Q.fix(query);
     return fx.fixed.length ? matchOne(fx.q, title, item) : r;
   }
+  const VIDE = /\bvides?\b(?! (grenier|poche|dressing|maison))/, RESERVED = /\breserve(e|s|es)?\b/;
+  // La console en tête du titre, suivie de « avec », « + », « et », « & » puis d'autre chose qu'une console ; ou une capacité de console.
+  const CON_HEAD = /^(?:(?:pack|bundle|nintendo|sony|microsoft|belle|superbe) )*(?:switch(?: 2)?|playstation \d|ps ?\d|wii(?: u)?|xbox(?: (?:one|series|360))?(?: [xs])?|(?:new )?[23]ds|ds|psp|ps vita|gamecube|nintendo 64|n64|game ?boy(?: (?:color|advance))?|gba)(?: (?:slim|pro|fat|oled|lite|xl|digital|edition|noire?|blanche?|bleue?|rouge|grise?|neon|v[12]|\d+ ?(?:go|gb|to|tb)))* ?(?:avec|\+|et|&|with|con|mit) ?(?!(?:nintendo |sony )?(?:switch|ps ?\d|playstation|wii|xbox|[23]?ds|psp)\b)/;
+  const CON_CAP = /\b(?:32|64|120|160|250|320|500|825) ?(?:go|gb)\b|\b[12] ?(?:to|tb)\b/;
+  function withConsole(title, tp) {
+    const t = fold(title).replace(/[^a-z0-9+&]+/g, ' ').trim();
+    if (CON_HEAD.test(t)) return true;
+    return CON_CAP.test(t) && tp.some((p) => /^(ps[345]|switch2?|xone|xseries|x360|wiiu)$/.test(p));
+  }
   function matchOne(query, title, item) {
     if (!title) return { score: 0, why: 'sans titre' };
     const qc = canon(query), ct = canon(title);
@@ -124,10 +138,14 @@
     const edition = E.compare(query, title, platformOf);
     if (!edition.ok) return { score: 0, why: edition.why };
     if (isAcc(query)) return accWhy(qc, ct, nameToks(query), new Set(toks(title)), tp);
+    // Console vendue avec le jeu sans le mot « console » (« Nintendo Switch avec Mario Kart 8 », « PS4 500 Go + FIFA »), v44.
+    if (withConsole(title, tp)) return { score: 0, why: 'accessoire / console' };
     const junk = ct.match(JUNK);
     if (junk && !qc.includes(junk[1])) return { score: 0, why: /^lots?$/.test(junk[1]) ? 'lot' : 'accessoire / console' };
     const off = Q.offTopic(qc, ct, item, tp); // vêtement, carte Pokémon, peluche, boîte vide, HS, copie, accessoire
     if (off) return { score: 0, why: off };
+    if (VIDE.test(ct) && !VIDE.test(qc)) return { score: 0, why: 'boîte seule' };
+    if (RESERVED.test(ct) && !RESERVED.test(qc)) return { score: 0, why: 'réservé' };
     if (WANTED.test(ct) && !WANTED.test(qc)) return { score: 0, why: 'annonce de recherche' };
     const foreign = ct.match(qp.length && qp.every(onSwitch) ? FOREIGN_SWITCH : FOREIGN);
     if (foreign && !qc.includes(foreign[1]) && !FRENCH.test(ct)) return { score: 0, why: 'version étrangère' };
@@ -140,6 +158,7 @@
     if (Q.otherVersion(qa, ta) || Q.spinOff(qa, ta)) return { score: 0, why: 'autre jeu' };
     if (/\bmario 3d\b/.test(ct) && /\bmario world\b/.test(qc)) return { score: 0, why: 'autre jeu' }; // « Super Mario World » ≠ « Super Mario 3D World »
     if (Q.bundle(qa, ct, PLATS, NOISE)) return { score: 0, why: 'lot' }; // « Minecraft + Mario Kart 8 »
+    if (Q.pair(qa, title, canon, PLATS, NOISE)) return { score: 0, why: 'lot' }; // « Mario Kart 8 et Zelda », « FIFA 22 & FIFA 23 »
     // Mots du nom retrouvés (à une faute de frappe près : « Mincraft », « Twiligth ») ; préfixes de série facultatifs.
     const opt = Q.optional(qa, ta);
     const req = qn.filter((w) => !opt.has(w));
@@ -201,6 +220,7 @@
   const NOT_COND = /\b(boite de pandore|(saga|edition|collection|trilogie|version) complete|complete (saga|edition|collection|trilogy)|broken sword|vendue?s? seule?s?|seule?s? (defaut|bemol|hic|souci|probleme|rayure)s?|un seul|une seule|pokedex( national)? complete?)\b/g;
   const COND_SEEN = new Map(); // même raison que MATCH
   function classifyCondition(title, status) {
+    if (STRIP) return classifyNow(T0(title), status);
     if (typeof title !== 'string') return classifyNow(title, status);
     const k = title + '\n' + (status || '');
     let c = COND_SEEN.get(k);
@@ -251,6 +271,7 @@
   const SAYS_BOX = /\b(complete?|completo|cib|boite|boitier|boxed|ovp|scatola|caja)\b/;
   // État d'une annonce pour le jeu cherché : comme condOf, mais jamais « non précisé » sur ces consoles.
   function stateOf(query, title, status) {
+    title = T0(title);
     const c = condOf(title, status);
     if (c === 'neuf' || c === 'loose' || !isCarton(query)) return c;
     return SAYS_BOX.test(fold(title).replace(/[^a-z0-9]+/g, ' ').replace(NOT_COND, ' ')) ? 'cib' : 'loose';
@@ -610,7 +631,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
+  const api = { withStrip, estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

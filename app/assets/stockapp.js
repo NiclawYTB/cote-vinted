@@ -99,7 +99,7 @@
       <div class="trow"><span>Vente / cote (médiane)</span><b>${pct(c.ratio - 1)}</b></div>
       ${rows}
       <div class="p">${fix}</div>
-      ${c.exact >= 2 ? `<div class="p mu">${c.exact} ventes au prix exact de la cote : le prix de vente est prérempli avec la cote. Si tu as vendu à un autre prix, corrige-le (Modifier) pour que la mesure soit juste.</div>` : ''}
+      ${c.exact >= 2 ? `<div class="p mu">${c.exact} ventes au prix exact de la cote. Avant la v44, ce prix était rempli d'avance : si tu as vendu à un autre prix, corrige-le avec « Modifier » dans Vendus.</div>` : ''}
       <div class="p mu">Les articles vendus ensemble au même prix le même jour comptent pour une seule vente.</div>
     </div>`);
   }
@@ -118,6 +118,7 @@
       ${st.msg ? `<div class="hint">${esc(st.msg)}</div>` : ''}
       <section class="res">
         <div class="ekpi" style="margin-top:0"><div><span>Payé</span><b>${eur(sum.costStock)}</b><small>${sum.nStock} article${sum.nStock > 1 ? 's' : ''}</small></div><div><span>Valeur</span><b>${eur(sum.estStock)}</b><small>${sum.noEst ? `${sum.noEst} sans cote` : 'à la cote'}</small></div><div><span>Potentiel</span><b class="${sum.potential >= 0 ? 'gain' : 'perte'}">${sum.potential >= 0 ? '+' : ''}${eur(sum.potential)}</b><small>bénéfice</small></div></div>
+        ${remindHtml()}
         ${sum.sleeping ? `<div class="alt">${sum.sleeping} article${sum.sleeping > 1 ? 's' : ''} en stock depuis plus de 60 jours</div>` : ''}
         <div class="row"><button class="btn g wide" data-act="recote" ${st.recote ? 'disabled' : ''}>${st.recote ? `<span class="spin">↻</span> ${st.recote.done}/${st.recote.n}` : 'Mettre à jour les cotes'}</button></div>
       </section>
@@ -129,13 +130,13 @@
         <div class="row" style="margin-top:10px"><button class="btn g wide" data-act="months">${st.months ? 'Masquer' : 'Détail par mois'}</button></div>
         ${st.months ? monthsHtml() : ''}</div>`, sum.nSold ? sign(sum.profit) : '')}${precisionHtml()}</div>
       ${list.length ? list.map(itemHtml).join('') : `<div class="hint">${st.items.length ? 'Aucun article ici.' : 'Ton stock est vide.'}</div>`}
-      <div class="folds">${VH.fold('stsave', 'Sauvegarde', `<div class="p">Désinstaller l'appli efface le stock. Copie-le dans une note de temps en temps.</div>
+      <div class="folds">${VH.fold('stsave', 'Sauvegarde', `<div class="p">Stock, tes cotes, flashcards et réglages en un seul texte. Désinstaller l'appli efface tout : colle-le dans une note.</div>
         <div class="row" style="margin-top:8px;flex-wrap:wrap">
-          <button class="btn g wide" data-act="backup">Sauvegarder</button>
+          <button class="btn g wide" data-act="backup">Tout sauvegarder</button>
           <button class="btn g wide" data-act="restore">Restaurer</button>
           <button class="btn g wide" data-act="csv">Copier en CSV</button>
         </div>
-        ${st.restore ? `<textarea id="srest" placeholder="Colle ici ta sauvegarde (texte commençant par [ )"></textarea>
+        ${st.restore ? `<textarea id="srest" placeholder="Colle ici ta sauvegarde (nouvelle ou ancienne)"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn wide" data-act="import">Importer</button></div>` : ''}`)}</div>`;
   }
 
@@ -193,6 +194,7 @@
       <input name="name" placeholder="Nom + console (ex : Zelda BOTW Switch)" value="${esc(f.name)}">
       <div class="row"><input name="buy" inputmode="decimal" placeholder="Prix d'achat" value="${esc(f.buy)}"><input name="buyAt" type="date" value="${esc(f.buyAt)}"></div>
       <div class="row">${sel('where', f.where, WHERE)}<input name="est" inputmode="decimal" placeholder="Cote (optionnel)" value="${esc(f.est)}"></div>
+      ${f.sold ? `<div class="row"><input name="soldPrice" inputmode="decimal" placeholder="Prix de vente réel" aria-label="Prix de vente réel" value="${esc(String(f.sold.price).replace('.', ','))}"><input name="soldAt" type="date" aria-label="Date de vente" value="${esc(f.sold.at || '')}"></div>` : ''}
       <input name="note" placeholder="Note (état, emplacement…)" value="${esc(f.note)}">
       ${lotSel(f.lot)}
       <div class="row"><button class="btn wide" data-act="save">Enregistrer</button><button class="btn g" data-act="cancel">Annuler</button></div>
@@ -222,8 +224,9 @@
       </div>
       ${i.note ? `<div class="hint" style="padding-bottom:6px">${esc(i.note)}</div>` : ''}
       ${st.selling === i.id ? `<div class="items sform">
-          <div class="row"><input name="price" inputmode="decimal" placeholder="Prix de vente" value="${Number.isFinite(i.est) ? i.est : ''}"><input name="at" type="date" value="${today()}"></div>
+          <div class="row"><input name="price" inputmode="decimal" placeholder="Prix de vente réel" aria-label="Prix de vente réel" value=""><input name="at" type="date" value="${today()}"></div>
           <div class="row">${sel('where', 'Vinted', WHERE.filter((w) => w !== 'Lot'))}<input name="fees" inputmode="decimal" placeholder="Frais (0 sur Vinted)"></div>
+          ${Number.isFinite(i.est) ? `<div class="p mu">Cote : ${eur(i.est)}. Note le prix payé par l'acheteur, même s'il est différent.</div>` : ''}
           <div class="row"><button class="btn wide" data-act="sold" data-id="${i.id}">Valider la vente</button><button class="btn g" data-act="cancel">Annuler</button></div>
         </div>` : ''}
       <div class="acts">
@@ -240,10 +243,27 @@
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); st.msg = okMsg; } catch (_) { st.msg = 'Copie impossible'; }
+    let done = false;
+    try { done = document.execCommand('copy') !== false; } catch (_) {}
+    st.msg = done ? okMsg : 'Copie impossible';
     ta.remove();
     render();
+    return done;
   }
+  // ------------------------------------------------------------ sauvegarde complète (sauvegarde.js, v44), utilisée aussi par Mes cotes
+  const SV = VH.sauvegarde;
+  VH.backupAll = () => {
+    const n = st.items.length, m = store.get('mescotes', []).length;
+    const done = copy(SV.make(localStorage), `Sauvegarde copiée (${n} article${n > 1 ? 's' : ''}, ${m} cote${m > 1 ? 's' : ''}) : colle-la dans une note.`);
+    if (done) { store.set('svAt', Date.now()); render(); }
+    return st.msg;
+  };
+  VH.restoreAll = (text) => {
+    const r = SV.restore(localStorage, text, store.set);
+    if (r) { st.items = store.get('stock', []); if (VH.reloadMine) VH.reloadMine(); stale = true; }
+    return r;
+  };
+  const remindHtml = () => { const d = SV.due(localStorage); return d.due ? `<div class="alt svr"><span>${d.days == null ? 'Aucune sauvegarde de ton stock et de tes cotes.' : `Dernière sauvegarde il y a ${d.days} jours.`}</span><button class="mini" data-act="backup">Tout sauvegarder</button></div>` : ''; };
   const num = (v) => S.money(v);
   const field = (box, n) => { const el = box.querySelector(`[name="${n}"]`); return el ? el.value.trim() : ''; };
 
@@ -280,12 +300,16 @@
       const data = { name, plat: platOf(name), buy: num(field(box, 'buy')) || 0, buyAt: field(box, 'buyAt') || today(), where: field(box, 'where'), est: est ?? null, note: field(box, 'note') };
       const lid = field(box, 'lot'), lg = lid ? K.lots(st.items).find((g) => g.id === lid) : null;
       if (box.querySelector('[name="lot"]')) data.lot = lg ? { id: lg.id, name: lg.name, url: lg.url } : null;
-      if (st.form.id) { const cur = st.items.find((x) => x.id === st.form.id); Object.assign(cur, data, est != null && est !== cur.est ? { estAt: today() } : {}); }
+      if (st.form.id) {
+        const cur = st.items.find((x) => x.id === st.form.id), sp = num(field(box, 'soldPrice'));
+        Object.assign(cur, data, est != null && est !== cur.est ? { estAt: today() } : {});
+        if (cur.sold && sp != null) cur.sold = { ...cur.sold, price: sp, at: field(box, 'soldAt') || cur.sold.at };
+      }
       else st.items.unshift({ id: uid(), ...data, estAt: est != null ? today() : null, sold: null });
       st.form = null; save();
     } else if (act === 'cancel') { st.form = null; st.selling = null; }
-    else if (act === 'edit') st.form = { id: it.id, name: it.name, buy: it.buy, buyAt: it.buyAt, where: it.where, est: it.est ?? '', note: it.note || '', lot: it.lot ? it.lot.id : '' };
-    else if (act === 'sell') st.selling = it.id;
+    else if (act === 'edit') setTimeout(() => window.scrollTo(0, 0)), st.form = { id: it.id, name: it.name, buy: it.buy, buyAt: it.buyAt, where: it.where, est: it.est ?? '', note: it.note || '', lot: it.lot ? it.lot.id : '', sold: it.sold };
+    else if (act === 'sell') { st.selling = it.id; render(); const el = $('sm').querySelector('.items [name="price"]'); if (el) el.focus(); return; }
     else if (act === 'sold') {
       const box = b.closest('.sform'), price = num(field(box, 'price'));
       if (price == null) { st.msg = 'Indique le prix de vente.'; render(); return; }
@@ -305,16 +329,13 @@
       return;
     } else if (act === 'recote') { recote(); return; }
     else if (act === 'months') st.months = !st.months;
-    else if (act === 'backup') { copy(JSON.stringify(st.items), `Sauvegarde copiée (${st.items.length} article${st.items.length > 1 ? "s" : ""}) : colle-la dans une note.`); return; }
+    else if (act === 'backup') { VH.backupAll(); return; }
     else if (act === 'csv') { copy(K.toCsv(st.items), 'CSV copié : colle-le dans Excel ou Google Sheets.'); return; }
     else if (act === 'restore') st.restore = !st.restore;
     else if (act === 'import') {
-      let data = null;
-      try { data = JSON.parse($('srest').value); } catch (_) {}
-      if (!Array.isArray(data)) { st.msg = 'Sauvegarde illisible : colle le texte complet copié avec « Sauvegarder ».'; render(); return; }
-      const m = K.merge(st.items, data);
-      st.items = m.items; save(); st.restore = false;
-      st.msg = `${m.added} article${m.added > 1 ? 's' : ''} ajouté${m.added > 1 ? 's' : ''}, ${data.length - m.added} mis à jour`;
+      const r = VH.restoreAll($('srest').value);
+      if (!r) { st.msg = 'Sauvegarde illisible : colle le texte complet copié avec « Tout sauvegarder ».'; render(); return; }
+      st.restore = false; st.msg = SV.summary(r);
     }
     render();
   });

@@ -30,8 +30,9 @@ npm test
 
 ## Tâches ouvertes
 
-- **Mots exclus en Tout Vinted** : les mots exclus existent pour la cote jeux (`exclusions.js`, clé `excl`, PR #5). Les appliquer aussi à l'estimateur Tout Vinted (`estimapp.js`), avec le même champ et la même clé.
+- **Mots interdits et catégories (v44)** : `filtres.js` (fonctions pures) donne les mots de base selon la catégorie et la console cherchée. Dans Prix › Jeux vidéo, c'est le moteur (`lot.js`) qui écarte, partout pareil ; la croix enlève le mot des titres pendant le calcul (`L.withStrip`), sinon Prix et Lot donneraient deux cotes. Clés : `exclOff` (mots remis), `excl` (mes mots, jeux), `exclT` (mes mots, Tout Vinted). Aucune requête ajoutée.
+- **Sauvegarde (v44)** : `sauvegarde.js` copie stock, mescotes, flash et réglages. Toute nouvelle donnée saisie par l'utilisateur doit y être ajoutée. Jamais la clé IA.
 - **Âge des annonces** : branché dans le prix depuis la v41 (`ageAdjust` dans `lot.js` : demi-vie 45 jours, au moins 60 % d'annonces datées, résultat borné entre Q1 et Q3, médiane simple gardée dans `medRaw` et affichée). Les dates viennent du timestamp des photos Vinted : à confirmer sur de vraies annonces.
 - **Moteur statistique** : `strictStats` joint les mesures de `S.robustStats` dans le champ `robust` (PR #7), sans changer le prix. Ne basculer le prix vers une autre méthode qu'avec une comparaison chiffrée sur de vraies annonces.
 - **Ventes détectées** : un seul suivi, `vt:` / `vg:` dans `app.js`. Ne pas créer de second système (voir PR #1, fermée).
-- **Précision sur les ventes réelles** : `gamecalib.js` (v41) compare la cote jeux au prix de vente des jeux du stock, affiche la précision dans l'onglet Stock et corrige la cote à partir de 5 ventes (facteur borné 0,8–1,2, historique `gc:hist`). Le prix de vente est prérempli avec la cote dans le formulaire « Vendu » : une piste serait de distinguer un prix saisi d'un prix laissé tel quel.
+- **Précision sur les ventes réelles** : `gamecalib.js` (v41) compare la cote jeux au prix de vente des jeux du stock, affiche la précision dans l'onglet Stock et corrige la cote à partir de 5 ventes (facteur borné 0,8–1,2, historique `gc:hist`). Depuis la v44, le prix de vente n'est plus prérempli ; les ventes plus anciennes au prix exact de la cote restent douteuses.

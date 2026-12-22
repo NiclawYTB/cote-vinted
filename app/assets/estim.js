@@ -1110,7 +1110,7 @@
     return { gain, gainQuick: r2(e.quick - cost), cls, label: { affaire: 'Bonne affaire', ok: 'Marge faible', cher: 'Trop cher pour revendre' }[cls] };
   }
 
-  const api = { COND, condOf, itemCond, TYPES, typeOf, typeGroup, parseQuery, searchQueries, rel, estimate, verdict, fakeRisk, roundP, floorP, brandSame,
+  const api = { COND, condOf, itemCond, TYPES, typeOf, typesIn, typeGroup, parseQuery, searchQueries, rel, estimate, verdict, fakeRisk, roundP, floorP, brandSame,
     analyse, cleanSearch, styleWords, capOf, knownModel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).estim = api;

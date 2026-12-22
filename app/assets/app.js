@@ -4,6 +4,7 @@
   const S = VH.stats, P = VH.parse, Q = VH.query, V = VH.vparse;
   // Mots exclus (exclusions.js). S'il manque, on ne filtre rien plutôt que de bloquer l'appli.
   const X = VH.exclusions || { filter: (items) => ({ items: (items || []).slice(), removed: 0 }) };
+  const F = VH.filtres; // mots interdits de base (v44)
   // Historique des cotes (gamehistory.js). S'il manque, rien n'est enregistré ni affiché.
   const GH = VH.gameHistory || { listingCount: () => 0, record: () => false, render: () => '' };
   let historyDays = 30;
@@ -151,7 +152,7 @@
   VH.fold = (id, title, body, note) => `<details class="fold" data-fd="${id}"${folds.has(id) ? ' open' : ''}><summary>${title}${note ? ` <small>${note}</small>` : ''}</summary>${body}</details>`;
 
   // ------------------------------------------------------------ état + calcul
-  const st = { q: '', price: null, pcref: store.get('pcref', 'cib'), res: {}, out: {}, excluded: {}, exclusionWords: String(store.get('excl', '')), exclusionsEnabled: store.get('exclOn', true) !== false, open: null, busy: false };
+  const st = { q: '', price: null, pcref: store.get('pcref', 'cib'), res: {}, out: {}, excluded: {}, exclusionWords: String(store.get('excl', '')), exclusionsEnabled: store.get('exclOn', true) !== false, open: null, busy: false, off: store.get('exclOff', []) };
   $('pcref').value = st.pcref;
   // État choisi par l'utilisateur (base). Sur Game Boy, GBA, NES, Super Nintendo et N64, une recherche qui ne parle pas de la
   // boîte est cotée « sans boîte » tant qu'il n'a pas choisi l'état pour elle (chosen) : la boîte en carton triple le prix.
@@ -187,7 +188,12 @@
   // Annonces d'un site déjà chargées, sans celles des mots exclus.
   const itemsOf = (id) => (st.res[id] && st.res[id].items ? X.filter(st.res[id].items, st.exclusionWords, st.exclusionsEnabled).items : []);
   // Tous les sites recalculés ensemble : les annonces « complet » ou « jeu seul » d'un site servent à trier celles des autres (comme dans le Lot).
-  function restat() {
+  // Mots interdits de base : le moteur les écarte déjà partout. Un mot remis avec la croix est enlevé des titres pendant le calcul.
+  let bwMemo = {};
+  const baseWords = () => { if (!F || !isGame(st.q)) return []; const k = L.isAcc(st.q) ? 'acc' : 'jeu'; if (bwMemo.q !== st.q) bwMemo = { q: st.q, list: F.words(k, st.q).filter((w) => !/>manette$|>jeu$/.test(w.id)) }; return bwMemo.list; };
+  const withWords = (fn) => { const s = F && F.stripper(baseWords(), st.off); return s ? L.withStrip(s, fn) : fn(); };
+  const restat = () => withWords(restat0);
+  function restat0() {
     st.out = {};
     for (const src of SOURCES) { const r = st.res[src.id]; if (!r || !r.items || !['ok', 'few'].includes(r.status)) continue; r.stats = srcStats(src, searchQ(), r); r.status = r.stats ? 'ok' : 'few'; }
   }
@@ -259,6 +265,7 @@
     const q = searchQ();
     if (q.length < 3) return;
     autoState();
+    st.off = store.get('exclOff', []);
     st.busy = true;
     st.open = null;
     st.out = {};
@@ -297,12 +304,20 @@
     const sC = L.statsFor(st.q, raw, 'cib');
     return L.fixLoose(st.q, e, ok, L.estimate(st.q, sC), sC);
   }
+  // Résumé à côté du titre du volet : les mots interdits en cours.
+  function exNote(n) {
+    const w = F ? F.active(baseWords(), st.off).map((x) => x.label) : [], mine = st.exclusionsEnabled ? st.exclusionWords.split(',').map((x) => x.trim()).filter(Boolean) : [];
+    const all = [...mine, ...w];
+    return esc(all.slice(0, 3).join(', ')) + (all.length > 3 ? ` +${all.length - 3}` : '') + (n ? ` · ${n} écartée${n > 1 ? 's' : ''}` : '');
+  }
   function exclusionPanel() {
     const count = Object.values(st.excluded).reduce((sum, n) => sum + (Number(n) || 0), 0);
-    return '<section aria-label="Mots exclus"><div class="exhead"><label class="exswitch"><input id="exclEnabled" type="checkbox" ' + (st.exclusionsEnabled ? 'checked' : '') + '> Activer</label></div><input id="exclWords" type="text" value="' + esc(st.exclusionWords) + '" placeholder="boîte vide, cassé, incomplet…" aria-label="Mots à exclure, séparés par des virgules"><div class="p">Sépare les mots par des virgules.</div><div class="p" role="status">' + count + ' annonce' + (count > 1 ? 's' : '') + ' écartée' + (count > 1 ? 's' : '') + ' par les mots exclus.</div></section>';
+    const bw = baseWords(), all = ['vinted', 'lbc', 'ebay'].flatMap((id) => (st.res[id] && st.res[id].items) || []);
+    return '<section aria-label="Mots exclus">' + (bw.length ? '<div class="p">Ajoutés selon ta recherche. Touche × pour en garder un.</div>' + F.panel(bw, st.off, F.count(bw, all)) : '') + '<div class="exhead"><b>Mes mots</b><label class="exswitch"><input id="exclEnabled" type="checkbox" ' + (st.exclusionsEnabled ? 'checked' : '') + '> Activer</label></div><input id="exclWords" type="text" value="' + esc(st.exclusionWords) + '" placeholder="boîte vide, cassé, incomplet…" aria-label="Mots à exclure, séparés par des virgules"><div class="p">Sépare les mots par des virgules.</div><div class="p" role="status">' + count + ' annonce' + (count > 1 ? 's' : '') + ' écartée' + (count > 1 ? 's' : '') + ' par tes mots.</div></section>';
   }
   function recalculateExclusions() { restat(); render(); }
-  function render() {
+  const render = () => withWords(render0);
+  function render0() {
     $('go').disabled = st.busy;
     $('go').innerHTML = st.busy ? '<span class="spin">↻</span>' : 'Coter';
     if (!Object.keys(st.res).length) return;
@@ -358,10 +373,10 @@
         <div class="ekpi">${kpi('Achat max', maxBuy, 'moitié du prix')}${kpi('Vente rapide', quick, 'part vite')}${kpi('Vente patiente', patient, 'prix haut')}</div>
         <div class="row"><button class="btn wide" data-addstock="1">Ajouter au stock</button></div>
       </section>`
-      : `<div class="hint">${st.busy ? 'Recherche en cours…' : e.flags.includes('aucune annonce fiable') ? (cartonTxt && st.pcref === 'cib' ? `Aucune annonce avec la boîte.${cartonTxt}` : 'Aucune annonce fiable. Vérifie le nom et la console.') : 'Pas assez de données.'}</div>`)
+      : `<div class="hint">${st.busy ? 'Recherche en cours…' : e.flags.includes('aucune annonce fiable') ? (cartonTxt && st.pcref === 'cib' ? `Aucune annonce avec la boîte.${cartonTxt}` : isGame(st.q) && !L.nameToks(st.q).length ? 'C\'est la console que tu cherches ? <button class="linkb" data-tocons="1">Coter la console</button>' : 'Aucune annonce fiable. Vérifie le nom et la console.') : 'Pas assez de données.'}</div>`)
       + typoTxt
       + `<div class="sites">${['vinted', 'lbc', 'ebay', 'pricecharting', 'micromania'].map((id) => (none.includes(id) ? '' : srcRow(SOURCES.find((x) => x.id === id))) + (id === 'vinted' && sold ? `<div class="src"><div class="sh"><span class="n">Vinted</span><span class="tag">${sold.n} disparue${sold.n > 1 ? 's' : ''}, sans doute vendue${sold.n > 1 ? 's' : ''}</span><span class="m"><b>${eur(sold.med)}</b></span></div></div>` : '')).join('')}${none.length ? `<div class="hint none">Rien trouvé sur ${none.map((id) => SOURCES.find((x) => x.id === id).name).join(', ')}</div>` : ''}</div>`
-      + `<div class="folds">${est != null ? VH.fold('why', 'Pourquoi ce prix', why()) : ''}${isGame(st.q) ? VH.fold('hist', 'Historique', GH.render(localStorage, st.q, st.pcref, historyDays)) + VH.fold('excl', 'Mots exclus', exclusionPanel(), exN ? String(exN) : '') : ''}</div>`;
+      + `<div class="folds">${est != null ? VH.fold('why', 'Pourquoi ce prix', why()) : ''}${isGame(st.q) ? VH.fold('hist', 'Historique', GH.render(localStorage, st.q, st.pcref, historyDays)) + VH.fold('excl', 'Mots exclus', exclusionPanel(), exNote(exN)) : ''}</div>`;
   }
   // Mentions utiles à l'achat, en deux mots. Les autres sont dans « Pourquoi ce prix ».
   const CHIP = { 'recherché': 'Recherché', 'édition spéciale': 'Édition spéciale', 'forte concurrence': 'Beaucoup d\'annonces', 'peu d\'offres': 'Rare', 'réédition éco (vaut moins)': 'Réédition' };
@@ -411,6 +426,11 @@
     store.set('pcref', st.pcref);
     restat();
     render();
+  });
+  $('m').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bw]');
+    if (b) { st.off = F.toggle(store.get('exclOff', []), b.dataset.bw); store.set('exclOff', st.off); recalculateExclusions(); }
+    else if (e.target.closest('[data-tocons]') && VH.estimUI) VH.estimUI.search(st.q, st.price, 'console');
   });
   document.addEventListener('click', (e) => {
     const period = e.target.closest('[data-gh-days]');

@@ -225,6 +225,15 @@
   // Cartes déjà affichées : « Voir plus » ajoute les nouvelles au bout de la grille au lieu de tout refaire
   // (les photos déjà chargées restent, pas de saut), et le chargement ne refait que le bas de page.
   let shownCards = [];
+  // Catégorie et mots interdits (filtres.js, v44) : tri à l'écran des annonces déjà reçues, aucune requête en plus.
+  // Catégorie non choisie : seulement les autres consoles et les mots sûrs (vide, cassé, HS…), pas « jeu » ni « console ».
+  const F = VH.filtres;
+  $('vcat').innerHTML = '<option value="">Catégorie</option>' + F.CATS.map((c) => `<option value="${c.k}">${esc(c.l)}</option>`).join('');
+  $('vcat').addEventListener('change', () => { if (st.q) render(); });
+  function sift() {
+    const k = $('vcat').value, list = F.words(k, st.q, { light: !k }), off = store.get('exclOff', []);
+    return { list, off, ...F.clean(st.items, k, list, off, !!k) };
+  }
   function render() {
     const m = $('vm');
     if (!st.q) {
@@ -232,14 +241,16 @@
       m.innerHTML = `<div class="hint">Cherche un article, puis touche une annonce pour l'estimer.</div>`;
       return;
     }
-    const cards = st.items.map(cardHtml);
+    const sf = sift(), cards = sf.items.map(cardHtml);
     let foot = '';
     if (st.busy) foot = `<div class="hint"><span class="spin">↻</span> Recherche sur Vinted…</div>`;
     else if (st.err === 'blocked') foot = `<div class="hint">Vinted bloque la recherche. Ouvre Vinted une fois pour passer la vérification, puis reviens.</div><div class="row"><button class="btn wide" data-vshow="1">Ouvrir Vinted</button></div>`;
     else if (st.err) foot = `<div class="hint">La recherche a échoué : ${esc(st.err)}.</div><div class="row"><button class="btn g wide" data-vretry="1">Réessayer</button></div>`;
     else if (!st.items.length) foot = `<div class="hint">Aucune annonce pour « ${esc(st.q)} ». Essaie avec moins de mots.</div>`;
     else if (st.more) foot = `<div class="row"><button class="btn g wide" data-vmore="1">Voir plus d'annonces</button></div>`;
-    const head = `<div class="hint">${st.items.length} annonces${st.more ? ' affichées' : ''}</div>`;
+    const act = F.active(sf.list, sf.off);
+    const head = `<div class="hint">${cards.length} annonces${st.more ? ' affichées' : ''}${sf.removed ? `, ${sf.removed} masquée${sf.removed > 1 ? 's' : ''}` : ''}</div>`
+      + VH.fold('vexcl', 'Mots exclus', F.panel(sf.list, sf.off, F.count(sf.list, st.items)), esc(act.slice(0, 3).map((w) => w.label).join(', ')) + (act.length > 3 ? ` +${act.length - 3}` : ''));
     const g = m.querySelector(':scope > .vgrid');
     const n = shownCards.length;
     if (g && cards.length && n && n <= cards.length && g.children.length === n && shownCards.every((c, k) => c === cards[k])) {
@@ -249,7 +260,7 @@
       while (g.previousSibling) g.previousSibling.remove();
       g.insertAdjacentHTML('beforebegin', head);
     } else {
-      m.innerHTML = (st.items.length ? `${head}<div class="vgrid">${cards.join('')}</div>` : '') + foot;
+      m.innerHTML = (st.items.length ? `${head}<div class="vgrid">${cards.join('')}</div>` : '') + (st.items.length && !cards.length ? '<div class="hint">Tout est masqué : change la catégorie ou retire des mots exclus.</div>' : '') + foot;
     }
     shownCards = st.items.length ? cards : [];
   }
@@ -363,6 +374,8 @@
     const t = e.target;
     const c = t.closest('[data-item]');
     if (c) { openItem(c.dataset.item); return; }
+    const bw = t.closest('[data-bw]');
+    if (bw) { store.set('exclOff', F.toggle(store.get('exclOff', []), bw.dataset.bw)); render(); return; }
     if (t.closest('[data-vmore]')) loadPage(st.page + 1);
     else if (t.closest('[data-vretry]')) loadPage(st.page || 1);
     else if (t.closest('[data-vshow]') && window.Native) Native.show('vinted');

@@ -5,11 +5,11 @@
 (function (root) {
   const DAY = 86400000, EVERY = 7;
   // Réglages repris seulement s'ils manquent sur ce téléphone. La clé IA n'est pas copiée : le texte finit dans une note.
-  const SETTINGS = ['excl', 'exclOn', 'exclT', 'exclOff', 'radar', 'lcond', 'pcref', 'gc:hist'];
+  const SETTINGS = ['excl', 'exclOn', 'exclT', 'exclOff', 'radar', 'lcond', 'pcref', 'gc:hist', 'lotRate', 'lotCut'];
   const read = (s, k, d) => { try { const v = JSON.parse(s.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
 
   function make(s, now = Date.now()) {
-    const out = { cote: 1, at: new Date(now).toISOString().slice(0, 10), stock: read(s, 'stock', []), mescotes: read(s, 'mescotes', []), flash: read(s, 'flash', {}), reglages: {} };
+    const out = { cote: 1, at: new Date(now).toISOString().slice(0, 10), stock: read(s, 'stock', []), mescotes: read(s, 'mescotes', []), flash: read(s, 'flash', {}), lots: read(s, 'lotHist', []), reglages: {} };
     for (const k of SETTINGS) { const v = read(s, k, null); if (v != null) out.reglages[k] = v; }
     return JSON.stringify(out);
   }
@@ -51,6 +51,12 @@
       const cur = read(s, 'flash', {});
       for (const k of Object.keys(d.flash)) if (!(k in cur)) { cur[k] = d.flash[k]; r.flash++; }
       if (r.flash) put('flash', cur);
+    }
+    // Derniers lots estimés (v45) : les 10 plus récents des deux côtés.
+    if (Array.isArray(d.lots) && d.lots.length) {
+      const cur = read(s, 'lotHist', []), ids = new Set(cur.map((h) => h.id));
+      const add = d.lots.filter((h) => h && h.id && Array.isArray(h.g) && !ids.has(h.id));
+      if (add.length) put('lotHist', [...cur, ...add].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 10));
     }
     for (const k of SETTINGS) if (d.reglages && d.reglages[k] != null && read(s, k, null) == null) put(k, d.reglages[k]);
     return r;

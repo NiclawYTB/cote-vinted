@@ -48,7 +48,7 @@
   }
   // Ventes de jeux → observations { name, est (cote brute), sold, days }.
   function observations(stock, hist) {
-    const rows = (Array.isArray(stock) ? stock : []).filter((it) => it && it.sold && it.sold.price > 0 && it.est > 0 && isGameItem(it));
+    const rows = (Array.isArray(stock) ? stock : []).filter((it) => it && it.sold && it.sold.price > 0 && it.est > 0 && !it.mine && isGameItem(it)); // mine : prix de « Mes prix », pas une cote calculée
     const groups = new Map();
     for (const it of rows) {
       const k = it.sold.grp ? 'grp|' + it.sold.grp.id : [it.sold.at, it.sold.where, it.sold.price, it.lot && it.lot.id ? it.lot.id : it.id].join('|');

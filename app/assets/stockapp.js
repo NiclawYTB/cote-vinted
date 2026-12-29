@@ -37,7 +37,7 @@
     // lot : { name, url } → les articles sont regroupés sous un même lot ; renvoie l'id du lot.
     addMany(list, lot) {
       const L1 = lot ? { id: 'lot' + uid(), name: lot.name || 'Lot', url: lot.url || null } : null;
-      for (const p of [...list].reverse()) st.items.unshift({ id: uid(), name: p.name, plat: platOf(p.name), buy: p.buy || 0, buyAt: today(), where: p.where || 'Lot', est: Number.isFinite(p.est) ? p.est : null, estAt: Number.isFinite(p.est) ? today() : null, note: p.note || '', lot: L1, sold: null });
+      for (const p of [...list].reverse()) st.items.unshift({ id: uid(), name: p.name, plat: platOf(p.name), buy: p.buy || 0, buyAt: today(), where: p.where || 'Lot', est: Number.isFinite(p.est) ? p.est : null, estAt: Number.isFinite(p.est) ? today() : null, note: p.note || '', lot: L1, sold: null, ...(p.mine ? { mine: 1 } : {}) });
       save(); render();
       return L1 && L1.id;
     },
@@ -65,7 +65,7 @@
       if (ok('micromania')) s.mm = L.mmStats(name, res.micromania.items);
       e = L.estimate(name, s);
     }
-    if (e.est != null) { it.est = e.est; it.estAt = today(); it.conf = e.conf; }
+    if (e.est != null) { it.est = e.est; it.estAt = today(); it.conf = e.conf; delete it.mine; }
     return e.est != null;
   }
   // Un seul article, au toucher de « Coter » dans À faire (mêmes sources et même mémoire de 24 h que le reste).
@@ -496,11 +496,12 @@
       if (box.querySelector('[name="lot"]')) data.lot = lg ? { id: lg.id, name: lg.name, url: lg.url } : null;
       if (st.form.id) {
         const cur = st.items.find((x) => x.id === st.form.id), sp = num(field(box, 'soldPrice'));
+        if (cur.mine && est !== cur.est) delete cur.mine;
         Object.assign(cur, data, est != null && est !== cur.est ? { estAt: today() } : {});
         if (!cur.sold && box.querySelector('[name="ask"]')) V.setAsk(cur, num(field(box, 'ask')), field(box, 'askAt') || null);
         if (cur.sold && sp != null) cur.sold = { ...cur.sold, price: sp, at: field(box, 'soldAt') || cur.sold.at };
       }
-      else st.items.unshift(V.setAsk({ id: uid(), ...data, estAt: est != null ? today() : null, sold: null }, num(field(box, 'ask')), field(box, 'askAt') || null));
+      else st.items.unshift(V.setAsk({ id: uid(), ...data, estAt: est != null ? today() : null, sold: null, ...(st.form.mine && est === st.form.est ? { mine: 1 } : {}) }, num(field(box, 'ask')), field(box, 'askAt') || null));
       st.form = null; save();
     } else if (act === 'cancel') { st.form = null; st.selling = null; }
     else if (act === 'edit') setTimeout(() => window.scrollTo(0, 0)), st.form = { id: it.id, name: it.name, buy: it.buy, buyAt: it.buyAt, where: it.where, est: it.est ?? '', note: it.note || '', lot: it.lot ? it.lot.id : '', sold: it.sold, ask: it.ask };

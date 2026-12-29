@@ -631,7 +631,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { withStrip, estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
+  const api = { withStrip, estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, PLATS, NOISE, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

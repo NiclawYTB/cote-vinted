@@ -62,6 +62,7 @@
     return `<div class="row"><button class="btn wide" data-mc="add">Ajouter une cote</button><button class="btn g wide" data-mc="flash">Flashcards (${n})</button></div>
       ${st.form ? formHtml(st.form) : ''}
       ${st.msg ? `<div class="hint">${esc(st.msg)}</div>` : ''}
+      ${VH.guideUI ? `<div class="folds" style="margin-top:10px">${VH.guideUI.html()}</div>` : ''}
       <input id="mcq" type="search" placeholder="Chercher dans mes cotes" aria-label="Chercher dans mes cotes" value="${esc(st.q)}">
       <div class="hist">${chip('all', `Toutes (${r.mine.length + r.app.length})`)}${chip('mine', `Les miennes (${r.mine.length})`)}${chip('app', `Trouvées par l'appli (${r.app.length})`)}</div>
       <div id="mclist">${listHtml()}</div>
@@ -156,6 +157,7 @@
   // Renvoie true si le clic est traité ici (puis le Catalogue redessine).
   function click(t, view) {
     let b;
+    if (VH.guideUI && VH.guideUI.click(t)) return true;
     if ((b = t.closest('[data-mc]'))) {
       const a = b.dataset.mc;
       if (a !== 'del') st.del = false;

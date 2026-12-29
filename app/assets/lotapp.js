@@ -40,6 +40,17 @@
   const K = VH.cotes;
   // État coté pour une ligne : celui choisi, sauf cartouche Game Boy, GBA, NES, Super Nintendo ou N64 sans mention de la boîte.
   const wantOf = (row) => L.wantFor(row.query, $('lcond').value);
+  // Mes prix (guide.js) : ta cote, puis ton guide. Remplacent une cote introuvable, signalent un gros écart.
+  const G = VH.guide, mineOf = (row) => (G ? G.find(row.query, wantOf(row)) : null);
+  let first = store.get('mesprix', false) === true;
+  const withMine = (row, e) => (e.est == null && Object.values(row.res).some((r) => r.status === 'loading') ? e : G ? G.mix(e, mineOf(row)) : e);
+  // « Mes prix d'abord » : jeu trouvé dans tes prix → aucun site interrogé.
+  function fromMine(row) {
+    const h = first ? mineOf(row) : null;
+    if (!h || !G.usable(h)) return false;
+    row.saved = { at: h.at, mine: true }; row.e = G.toEst(h); row.s = {}; row.res = {};
+    return true;
+  }
   function compute(row) {
     if (row.saved) return;
     const r = row.res, q = row.query, ok = (id) => r[id] && r[id].status === 'ok';
@@ -47,20 +58,21 @@
     const raw = Object.fromEntries(IDS.filter(ok).map((id) => [id, r[id].items]));
     const { e, s } = L.estimateWant(q, raw, want); // jeu seul : déduit du complet si peu d'annonces « seul »
     row.s = s;
-    row.e = e;
+    row.e = withMine(row, e);
     // Toutes les sources ont répondu → la cote est sauvegardée pour la prochaine fois.
-    if (IDS.every((id) => r[id] && r[id].status !== 'loading') && IDS.some(ok)) K.put(q, want, row.e, s);
+    if (IDS.every((id) => r[id] && r[id].status !== 'loading') && IDS.some(ok)) K.put(q, want, e, s); // jamais ton prix, seulement la cote calculée
   }
   // Cote sauvegardée récente → reprise telle quelle, sans interroger les sites.
   function fromSave(row) {
+    if (fromMine(row)) return true;
     const c = K.get(row.query, wantOf(row));
     if (!c) return false;
-    row.saved = c; row.e = c.e; row.s = c.s; row.res = {};
+    row.saved = c; row.s = c.s; row.res = {}; row.e = withMine(row, c.e);
     return true;
   }
 
   async function fetchRow(row, ids, force) {
-    if (!force && fromSave(row)) { renderSoon(); return; }
+    if (fromMine(row) || (!force && fromSave(row))) { renderSoon(); return; }
     row.saved = null;
     await Promise.all(ids.map(async (id) => {
       if (st.stop) return;
@@ -77,7 +89,7 @@
   const mark = (row) => st.marks[row.key] || {};
   const boxOf = (row) => { const m = mark(row); return m.f != null ? m.f : row.box != null ? row.box : st.box; };
   const priced = (row) => LC.price(row.e, { hand: mark(row).p, foreign: boxOf(row), cut: st.cut, want: wantOf(row), acc: L.isAcc(row.query) });
-  const view = () => { share(); return st.rows.map((r) => { const p = priced(r); return { query: r.query, plat: r.plat, qty: r.qty || 1, est: p.est, want: wantOf(r), foreign: p.foreign }; }); };
+  const view = () => { share(); return st.rows.map((r) => { const p = priced(r); return { query: r.query, plat: r.plat, qty: r.qty || 1, est: p.est, want: wantOf(r), foreign: p.foreign, mine: p.hand || p.cut > 0 || !!(r.e && r.e.mine) }; }); }; // mine : prix qui ne vient pas (seulement) de la cote calculée → ne sert pas à mesurer sa précision
   const lotTotals = (v) => L.totals(LC.units(v || view()).map((r) => r.est), st.askLot, st.rate / 100);
   // Même jeu écrit deux fois avec une langue différente : une seule recherche, la 2e ligne reprend la cote de la 1re.
   const leads = () => st.rows.filter((r) => !r.twin);
@@ -205,12 +217,13 @@
     stale = late = false;
     share();
     const rows = st.rows;
+    minePut();
     $('lgo').disabled = st.busy;
     $('lgo').innerHTML = st.busy ? '<span class="spin">↻</span>' : 'Estimer';
     $('lstop').hidden = !st.busy;
     if (!rows.length) { $('lm').innerHTML = `<div class="hint">Ajoute le prix du lot pour savoir s'il vaut le coup.</div>${histHtml()}`; return; }
     const done = rows.filter((r) => r.saved || IDS.every((id) => r.res[id] && r.res[id].status !== 'loading')).length;
-    const nSaved = rows.filter((r) => r.saved).length;
+    const nSaved = rows.filter((r) => r.saved && !r.saved.mine).length;
     const v = view(), all = LC.units(v), tot = lotTotals(v), top = LC.top(v);
     const blocked = IDS.filter((id) => rows.some((r) => r.res[id] && ['blocked', 'login'].includes(r.res[id].status)));
 
@@ -353,7 +366,7 @@
     const line = (label, x, extra) => (x && x.n ? `<div><b>${label}</b> : médiane ${eur(x.med)}, de ${eur(x.q1)} à ${eur(x.q3)}, ${x.n} annonce${x.n > 1 ? 's' : ''} sur ${x.total}${extra || ''}</div>` : '');
     const items = (x) => (x && x.items ? x.items.slice(0, 4).map((i) => `<a class="it" ${i.url ? `href="${esc(i.url)}"` : ''}><span class="t">${esc(i.title)}</span><span class="pr">${eur(i.price)}</span></a>`).join('') : '');
     return `<div class="dd">${editHtml(r)}
-      ${r.saved ? `<div class="mu">Cote sauvegardée le ${new Date(r.saved.at).toLocaleDateString('fr-FR')}.</div>` : ''}
+      ${r.saved && !r.saved.mine ? `<div class="mu">Cote sauvegardée le ${new Date(r.saved.at).toLocaleDateString('fr-FR')}.</div>` : ''}
       ${e.est != null ? `<div><b>${eur(e.est)}</b> d'après les ${esc(e.basis)}${e.sold != null ? `, vendus vers ${eur(e.sold)}` : ''}${e.ask != null ? `, bas du marché vers ${eur(e.ask)}` : ''}.</div>` : '<div>Aucune annonce fiable, donc pas de prix.</div>'}
       ${e.flags.length ? `<div>${e.flags.map(flagHtml).join('')}</div>` : ''}
       ${e.conf ? `<div>${CONF[e.conf]}Confiance ${e.conf} : ${esc(e.confWhy.join(', '))}</div>` : ''}
@@ -391,7 +404,7 @@
     const cost = Number.isFinite(st.askLot) ? st.askLot : 0;
     const w = rows.map((r) => (r.est != null ? r.est : 1));
     const W = w.reduce((a, v) => a + v, 0) || 1;
-    const items = rows.map((r, i) => ({ name: r.query, buy: Math.round((cost * w[i]) / W * 100) / 100, est: r.est, where: 'Lot', note: r.foreign ? 'Boîte étrangère' : '' }));
+    const items = rows.map((r, i) => ({ name: r.query, buy: Math.round((cost * w[i]) / W * 100) / 100, est: r.est, where: 'Lot', note: r.foreign ? 'Boîte étrangère' : '', mine: r.mine }));
     // Le lot garde un nom (titre de l'annonce Vinted, sinon date) pour le retrouver dans Stock › Lots.
     const d = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
     const name = st.listing && st.listing.title ? `${st.listing.title} (${d})` : `Lot de ${rows.length} article${rows.length > 1 ? 's' : ''} du ${d}`;
@@ -584,6 +597,19 @@
     if (todo.length && !st.busy) { st.busy = true; st.stop = false; for (const r of todo) { if (st.stop) break; await fetchRow(r, IDS, false); } st.busy = false; }
     remember(); soft();
   });
+  // Interrupteur « Mes prix d'abord ». Activé : appliqué tout de suite (aucune recherche). Désactivé : au prochain « Estimer ».
+  function minePut() {
+    const n = G ? G.count() : 0, k = st.rows.filter((r) => r.saved && r.saved.mine).length;
+    $('lfirst').checked = first;
+    $('lfirstn').textContent = !n ? 'Aucun prix : Catalogue › Mes cotes' : k ? `${k} jeu${k > 1 ? 'x' : ''} sans recherche` : `${n} prix à toi`;
+  }
+  $('lfirst').addEventListener('change', (e) => {
+    first = e.target.checked;
+    store.set('mesprix', first);
+    if (first && !st.busy) leads().forEach(fromMine);
+    remember(); render(); minePut();
+  });
+  (VH.modeHooks = VH.modeHooks || []).push((m) => { if (m === 'lot') minePut(); });
   setMode(st.mode);
   render();
 })();

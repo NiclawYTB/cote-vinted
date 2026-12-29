@@ -608,14 +608,14 @@
     return { e, s };
   }
 
-  // Totaux du lot.
-  function totals(ests, askLot) {
+  // Totaux du lot. rate = part de la valeur à payer au plus (0,4 par défaut ; moitié moins pour les jeux à 3 € ou moins).
+  function totals(ests, askLot, rate = 0.4) {
     const priced = ests.filter((e) => e != null);
     const sum = priced.reduce((a, v) => a + v, 0);
     const big = priced.filter((v) => v > 3).reduce((a, v) => a + v, 0);
     const small = sum - big;
     const quick = Math.floor(sum * 0.6);
-    const maxBuy = Math.floor(big * 0.4 + small * 0.2);
+    const maxBuy = Math.floor(big * rate + small * (rate / 2) + 1e-9);
     let verdict = null;
     if (Number.isFinite(askLot) && askLot > 0) {
       verdict = askLot <= maxBuy ? 'bon' : askLot <= quick ? 'juste' : 'cher';

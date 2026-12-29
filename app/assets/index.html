@@ -377,6 +377,14 @@
   #ecat,#econd,#vcat,#vorder{flex:1 1 0;min-width:0;width:auto;text-overflow:ellipsis}
   .sitem .items.sform{margin-bottom:12px}
   #vm > .fold{border-bottom:0;margin-bottom:8px}
+  /* v45 : détail d'un jeu du lot (prix à la main, langue de la boîte), derniers lots */
+  .lme{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+  .dd .lme .row,#lotH .row,.lcutr{flex-wrap:nowrap}.lme .btn.wide{padding:6px 8px;font-size:15px}
+  .lme .seg{margin:0}.lme .seg button{min-height:44px}
+  .lcutr{align-items:center}.lcutr input{flex:0 0 72px}
+  .lh{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--rule)}.lh .lotc{flex:1;min-width:0;border:0}.lh .mini{flex:none;min-width:44px;min-height:44px}
+  #lm .nego .linkb{min-height:44px}#lm .nego .mtext{white-space:pre-line}
+  #lbox,#lrate{flex:1 1 0;text-overflow:ellipsis}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -432,6 +440,10 @@
       <input id="lprice" inputmode="decimal" placeholder="Prix du lot" aria-label="Prix du lot">
       <select id="lcond" aria-label="État" style="flex:0 0 32%"><option value="cib">Complets</option><option value="loose">Sans boîte</option><option value="neuf">Neufs</option></select>
       <button class="btn" id="lgo">Estimer</button><button class="btn g" id="lstop" hidden>Stop</button>
+    </div>
+    <div class="row">
+      <select id="lbox" aria-label="Langue des boîtes"><option value="">Boîtes françaises</option><option value="etr">Boîtes étrangères</option></select>
+      <select id="lrate" aria-label="Achat max, en part de la valeur"><option value="30">Achat max : 30 %</option><option value="40">Achat max : 40 %</option><option value="50">Achat max : 50 %</option></select>
     </div>
   </div>
   <div id="srchH" hidden>
@@ -501,6 +513,7 @@
 <script src="estim.js"></script>
 <script src="ai.js"></script>
 <script src="lotplan.js"></script>
+<script src="lotcalc.js"></script>
 <script src="stock.js"></script>
 <script src="sauvegarde.js"></script>
 <script src="app.js"></script>

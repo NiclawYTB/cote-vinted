@@ -33,7 +33,7 @@
     // lot : { name, url } → les articles sont regroupés sous un même lot ; renvoie l'id du lot.
     addMany(list, lot) {
       const L1 = lot ? { id: 'lot' + uid(), name: lot.name || 'Lot', url: lot.url || null } : null;
-      for (const p of [...list].reverse()) st.items.unshift({ id: uid(), name: p.name, plat: platOf(p.name), buy: p.buy || 0, buyAt: today(), where: p.where || 'Lot', est: Number.isFinite(p.est) ? p.est : null, estAt: Number.isFinite(p.est) ? today() : null, note: '', lot: L1, sold: null });
+      for (const p of [...list].reverse()) st.items.unshift({ id: uid(), name: p.name, plat: platOf(p.name), buy: p.buy || 0, buyAt: today(), where: p.where || 'Lot', est: Number.isFinite(p.est) ? p.est : null, estAt: Number.isFinite(p.est) ? today() : null, note: p.note || '', lot: L1, sold: null });
       save(); render();
       return L1 && L1.id;
     },

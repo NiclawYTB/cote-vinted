@@ -1,0 +1,24 @@
+# Lance les tests de Cote à chaque pull request et à chaque envoi sur main.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Aucune clé ni sauvegarde dans le dépôt
+        run: |
+          if git ls-files | grep -Ei '\.(p12|pem|der|jks|keystore)$'; then echo "Clé de signature trouvée : à retirer"; exit 1; fi
+          if git grep -nEI 'AIza[0-9A-Za-z_-]{30,}|sk-ant-[a-z0-9]+-[0-9A-Za-z_-]{20,}|BEGIN (RSA |EC )?PRIVATE KEY' -- . ':!.github'; then echo "Clé trouvée dans le code : à retirer"; exit 1; fi

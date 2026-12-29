@@ -173,6 +173,10 @@ ok(d.n === 3 && d.med === 12 && d.out['autre jeu ou édition'] === 3, `Doom Eter
 const c = L.strictStats('Detective Conan Wii', [it('Detective Conan Enquête à Mirapolis Wii', 19), it('Detective Conan Enquete Mirapolis Wii', 21), it('Détective Conan Mirapolis Wii', 20)], 'cib');
 ok(c.n === 3 && c.med === 20, `recherche raccourcie : le sous-titre ne fait rien perdre (${c.n})`);
 
+// Game Gear : boîte en carton, « Columns Game Gear » tout court est la cartouche seule.
+const gg = L.strictStats('Columns Game Gear', [it('Columns Game Gear', 6), it('jeu columns game gear', 7), it('Columns Sega Game Gear', 8), it('Columns Game Gear complet en boite', 22)], L.wantFor('Columns Game Gear', 'cib'));
+ok(gg.med === 7, `Game Gear : cartouche cotée comme une cartouche (${gg.med} €)`);
+
 // Recherche envoyée : un mot d'état qui fait partie du nom y reste.
 const F = { 'Professeur Layton et la Boîte de Pandore DS': 'Professeur Layton et la Boîte de Pandore DS', 'Lego Star Wars The Complete Saga Wii': 'Lego Star Wars The Complete Saga Wii', 'Nintendogs Labrador et ses amis DS': 'Nintendogs Labrador DS',
   'Mario Kart Wii boite et notice': 'Mario Kart Wii', 'Pokémon Rouge complet Game Boy': 'Pokémon Rouge Game Boy', 'Pokemon Or HeartGold DS complet': 'Pokemon Or HeartGold DS', 'Zelda Wii neuf': 'Zelda Wii' };

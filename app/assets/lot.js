@@ -288,7 +288,8 @@
   // Prix demandés sur Leboncoin (sept. à déc. 2026), sans précision contre « complet » : Pokémon Émeraude 110 / 350 €,
   // Pokémon Rouge 40 / 230 €, Super Mario 64 20 / 70 €, Mario Kart 64 30 / 80 €. Avant, ces annonces comptaient comme
   // complètes : la cote du complet était celle de la cartouche, et la cote « sans boîte » n'en gardait encore que 60 %.
-  const CARTON = new Set(['gb', 'gbc', 'gba', 'nes', 'snes', 'n64']);
+  // Game Gear ajoutée en v45, même boîte en carton, par analogie (pas de relevé de prix) : une cartouche à 9 € ressortait à 20 €, prix du complet.
+  const CARTON = new Set(['gb', 'gbc', 'gba', 'nes', 'snes', 'n64', 'gamegear']);
   const isCarton = (q) => platformOf(q).some((x) => CARTON.has(x)) && !isAcc(q);
   const SAYS_BOX = /\b(complete?|completo|cib|boite|boitier|boxed|ovp|scatola|caja)\b/;
   // État d'une annonce pour le jeu cherché : comme condOf, mais jamais « non précisé » sur ces consoles.

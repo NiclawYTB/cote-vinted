@@ -23,6 +23,9 @@ Sur Game Boy, Game Boy Color, GBA, NES, Super Nintendo et N64, la boîte a le pl
 
 Prix demandés médians relevés sur Leboncoin (septembre à décembre 2026), sans précision contre « complet » : Pokémon Émeraude 110 / 350 €, Pokémon Rouge 40 / 230 €, Super Mario 64 20 / 70 €, Mario Kart 64 30 / 80 €. NES et Game Boy Color : règle étendue par analogie, sans relevé.
 
+
+Game Gear ajoutée en v45 : même boîte en carton, par analogie elle aussi, sans relevé de prix.
+
 `VH.lot.wantFor(jeu, état)` donne l'état à coter quand il vient du réglage par défaut (Prix, Lot, Stock, Recherche) : « sans boîte » sur ces consoles si le nom ne parle pas de la boîte. Sans cela, une cartouche à 90 € serait cotée au prix du complet et un lot payé trop cher.
 
 ## Correction des regex (PR #3)

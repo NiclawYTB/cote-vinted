@@ -53,7 +53,7 @@ const GROUPS = { travail: 'Groupe de travail', cote: 'Groupe mis de côté', tar
 const RES = Object.fromEntries(Object.keys(GROUPS).map((k) => [k, measure(games.filter((g) => g.g === k))]));
 const ms = Date.now() - t0;
 // Référence v45 : [bien classés min, faux acceptés max, bons rejetés max, mauvais état max, écart de cote moyen max] en %.
-const SEUIL = { travail: [0, 100, 100, 100, 100], cote: [0, 100, 100, 100, 100], tardif: [0, 100, 100, 100, 100] };
+const SEUIL = { travail: [99.1, 0, 1.9, 0, 0.6], cote: [97.9, 1.8, 2.5, 0, 0.6], tardif: [97.6, 1.1, 3.9, 0, 1.3] };
 let fails = 0;
 for (const [k, l] of Object.entries(GROUPS)) {
   const m = RES[k], [ok, fa, br, me, ec] = SEUIL[k];

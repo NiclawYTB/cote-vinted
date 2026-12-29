@@ -370,7 +370,7 @@
     const exN = Object.values(st.excluded).reduce((a, n) => a + (Number(n) || 0), 0);
     $('m').innerHTML = (est != null ? `<section class="res"><div class="l">${e.mine ? 'Pas de prix fiable en ligne : voici le tien' : 'Prix conseillé sur Vinted'}</div><div class="v">${eur(est)}</div>
         <div class="side">${sure ? `<span class="vd ${confidenceCls || confCls}">${sure}</span>` : ''}${etat ? `<span>${etat}</span>` : ''}${chips.length ? `<span class="mu">${esc(chips.join(', '))}</span>` : ''}${tdy && tdy.pct ? `<span class="mu">${tdy.pct > 0 ? '+' : ''}${tdy.pct} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>` : ''}</div>
-        ${level === 'faible' && !st.busy ? '<div class="warnl">Trop peu d\'annonces comparables : regarde-les avant d\'acheter.</div>' : ''}
+        ${level === 'faible' && !st.busy ? `<div class="warnl">${e.flags.includes('forte concurrence') ? 'Les prix des annonces sont trop différents' : 'Trop peu d\'annonces comparables'} : regarde-les avant d'acheter.</div>` : ''}
         ${cartonTxt}
         ${g != null ? `<div class="ever ${cls}"><span class="vd ${cls}">${{ affaire: 'Bonne affaire', ok: 'Marge faible', cher: 'Trop cher' }[cls]}</span><span class="eg">${g > 0 ? '+' : ''}${eur(g)}</span><div class="p">Acheté ${eur(buy)}, ${gq > 0 ? '+' : ''}${eur(gq)} en vente rapide</div></div>` : ''}
         <div class="ekpi">${kpi('Achat max', maxBuy, 'moitié du prix')}${kpi('Vente rapide', quick, 'part vite')}${kpi('Vente patiente', patient, 'prix haut')}</div>

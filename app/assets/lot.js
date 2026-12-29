@@ -46,13 +46,14 @@
     [/\bcapteur\b|\bsensor\b|\bbarre\b/, 'capteur'], [/\bcarte memoire\b|\bmemory card\b/, 'memoire'],
     [/\bcamera\b|\beye ?toy\b/, 'camera'], [/\bzapper\b|\bpistolet\b/, 'zapper'], [/\bmicros?\b|\bmicrophone\b/, 'micro'],
     [/\bguitare\b|\bbatterie rock\b/, 'guitare'], [/\bhousses?\b|\bsacoche\b|\betui\b/, 'housse'], [/\bstylets?\b/, 'stylet'],
+    [/\bdragonnes?\b|\b(wrist )?straps?\b|\bsangles?\b|\blaniere\b|\bcordon\b/, 'dragonne'], [/\bcoques?\b|\bcache\b|\bcouvercle\b|\bstickers?\b|\bskins?\b|\bjoysticks? de remplacement\b/, 'piece'],
   ];
   const kindsOf = (ct) => new Set(ACC_KIND.filter(([re]) => re.test(ct)).map(([, k]) => k));
   const isAcc = (q) => kindsOf(canon(q)).size > 0;
   // Accessoire : HS, pièces, plusieurs exemplaires → écartés aussi.
   const ACC_BAD = /\b(lot|lots|hs|pour pieces|reparation|defectueux|en panne|ne fonctionne pas|ne marche pas)\b/;
   // Copies et modèles « compatibles » (souvent 5 € neufs) : ils tirent la cote des originaux vers le bas.
-  const CLONE = /\b(compatibles?|non officiel(le)?s?|pas officiel(le)?|non originale?s?|generique|copie|replique|replica|sans marque|third party|tierce)\b/;
+  const CLONE = /\b(compatibles?|non officiel(le)?s?|pas officiel(le)?|non originale?s?|generique|copie|replique|replica|sans marque|third party|tierce|de type|style|freaks and geeks|freaks geeks|under control|subsonic|bigben|big ben|steelplay|kqp|gammac|qumox|zedlabz)\b/;
   const MANY = /\b(x ?[2-9]|[2-9] ?x|[2-9] (nunchuk|wiimote|joycon|manettes?)|paire|nunchuks|manettes|wiimotes)\b/;
   // Versions étrangères : écartées sauf si la recherche les demande (une version FR se vend mieux en France).
   // Mots de langue courts des annonces européennes (« PAL ITA », « ENG ») compris. Une annonce qui dit aussi « FR » / « multi » reste gardée.
@@ -89,7 +90,16 @@
     return t;
   };
   const toks = (s) => canon(s).split(' ').filter((w) => w && (w.length > 1 || /\d/.test(w)) && !NOISE.has(w));
-  const platformOf = (s) => toks(s).filter((w) => PLATS.has(w));
+  // Accessoire propre à une seule console, écrit sans la console (« Wiimote blanche ») : la console est déduite. Sans ça,
+  // l'article était coté comme un objet quelconque, avec les consoles entières et les dragonnes.
+  const ONLY = [[/\b(wiimote|nunchuk|motionplus|balanceboard)\b/, 'wii'], [/\bjoycon\b/, 'switch'], [/\bdualsense\b/, 'ps5'], [/\bdual ?shock ?([234])\b/, 'ps']];
+  const platformOf = (s) => {
+    const p = toks(s).filter((w) => PLATS.has(w));
+    if (p.length) return p;
+    const t = canon(s);
+    for (const [re, c] of ONLY) { const m = re.exec(t); if (m) return [c === 'ps' ? 'ps' + m[1] : c]; }
+    return p;
+  };
   const nameToks = (s) => toks(s).filter((w) => !PLATS.has(w));
 
   // Une annonce correspond-elle vraiment au jeu cherché ? → { score 0..1, why } (score 0 = rejetée, why = raison).
@@ -147,7 +157,7 @@
     if (qp.length && tp.length && !tp.some((p) => qp.includes(p))) return { score: 0, why: 'autre console' };
     const edition = E.compare(query, title, (s) => (s === title ? tp : platformOf(s)));
     if (!edition.ok) return { score: 0, why: edition.why };
-    if (isAcc(query)) return accWhy(qc, ct, nameToks(query), new Set(toks(title)), tp);
+    if (isAcc(query)) return accWhy(qc, ct, nameToks(query), new Set(toks(title)), tp, title);
     // Console vendue avec le jeu sans le mot « console » (« Nintendo Switch avec Mario Kart 8 », « PS4 500 Go + FIFA »), v44.
     if (withConsole(title, tp)) return { score: 0, why: 'accessoire / console' };
     const junk = ct.replace(/\bsans (les? |la |l )?\w+|\bavec (le |son )?poster\b/g, ' ').match(JUNK); // « jeu seul sans manette »
@@ -199,7 +209,8 @@
     return sure || ok.length >= PLAIN ? ok : rows;
   }
   // Accessoire / console : bonne famille, pas de pack, pas d'autre console ; la langue de l'annonce importe peu.
-  function accWhy(qc, ct, qn, tt, tp) {
+  function accWhy(qc, ct, qn, tt, tp, title) {
+    ct = ct.replace(/(?:\bavec|\+|\bet)( la| sa| une)? (dragonne|sangle|laniere|strap|housse|coque)s?\b/g, ' '); // « Wiimote avec dragonne » = une Wiimote
     if (ACC_BAD.test(ct) && !ACC_BAD.test(qc)) return { score: 0, why: 'lot / HS' };
     if (MANY.test(ct) && !MANY.test(qc)) return { score: 0, why: 'plusieurs' };
     if (CLONE.test(ct) && !CLONE.test(qc)) return { score: 0, why: 'copie / compatible' };
@@ -208,6 +219,7 @@
     // « Manette Wii » tout court = une Wiimote.
     if (kq.has('wiimote') && kt.has('manette') && !kt.has('nunchuk') && !/[+&]|\b(et|avec)\b/.test(ct)) { kt.delete('manette'); kt.add('wiimote'); }
     if (!kq.has('manette') && kt.has('manette') && !/[+&]|\b(et|avec)\b/.test(ct)) kt.delete('manette');
+    if (withConsole(title, tp.length ? tp : ['x']) && !kq.has('console')) return { score: 0, why: 'console entière' };
     const extra = [...kt].filter((k) => !kq.has(k));
     if (extra.length) return { score: 0, why: 'pack / autre accessoire' };
     if (![...kq].every((k) => kt.has(k))) return { score: 0, why: 'autre accessoire' };
@@ -653,7 +665,7 @@
 
   // Ligne de saisie → { query, label, plat }.
   function parseLine(line) {
-    const q = String(line || '').replace(/^\s*[-*•\d.)]+\s+/, '').replace(/\s+/g, ' ').trim();
+    const q = String(line || '').replace(/^\s*(?:[-*•]+\s*)?(?:\d{1,3}\s*[.)-]\s+|(?!(?:51 worldwide|13 sentinels|18 wheeler|50 cent|24 heures|7 days|9 hours|999|1 2 switch|10 yard|99 vidas)\b)\d{1,2}\s+(?=\S))?/i, '').replace(/\s+/g, ' ').trim();
     if (q.length < 3) return null;
     const p = platformOf(q);
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };

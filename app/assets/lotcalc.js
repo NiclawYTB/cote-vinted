@@ -94,6 +94,12 @@
       const n = +(m[1] || m[2]);
       if (n >= 1 && n <= QMAX) return { text: s.slice(m[0].length), qty: n };
     }
+    // « 2 Wiimotes blanches Wii » : un accessoire au pluriel précédé d'un nombre = une quantité (paire de Joy-Con exceptée).
+    m = /^(\d{1,2})\s+((?:wiimotes|t[ée]l[ée]commandes|nunch[a-z]+s|manettes|volants|micros|c[âa]bles|chargeurs|cartes m[ée]moires?|consoles)\b.*)$/i.exec(s);
+    if (m && +m[1] >= 1 && +m[1] <= QMAX) {
+      const one = m[2].replace(/\b(wiimote|t[ée]l[ée]commande|nunch[a-z]+?|manette|volant|micro|c[âa]ble|chargeur|carte|m[ée]moire|console|blanche|blanc|noire|noir|bleue|bleu|rouge|rose|verte|vert|jaune|grise|officielle|officiel|originale|filaire)s(?=\s|$)/gi, '$1');
+      return { text: one, qty: +m[1] };
+    }
     m = /\s(?:\(\s*[x×]\s?(\d{1,2})\s*\)|[x×](\d{1,2}))$/i.exec(s);
     if (m) {
       const n = +(m[1] || m[2]), rest = s.slice(0, m.index).trim(), last = L.toks(rest).slice(-1)[0];
@@ -193,7 +199,8 @@
   // ------------------------------------------------------------ garder un prix dans Mes cotes, sans doublon
   // cote = résultat de mesCotes.makeCote ; keyOf = mesCotes.cardKey (même jeu, même état → même clé).
   function upsertMine(mine, cote, keyOf) {
-    const key = (m) => keyOf(m.name, m.plat, m.want), k = key(cote);
+    const solo = (n) => (' ' + S.fold(n).toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ').match(/ [vxyz](?= )/g) || []; // Pokémon X ≠ Pokémon Y
+    const key = (m) => keyOf(m.name, m.plat, m.want) + solo(m.name).join(''), k = key(cote);
     const i = mine.findIndex((m) => key(m) === k);
     if (i < 0) return { list: [cote, ...mine], added: true };
     return { list: mine.map((m, j) => (j === i ? { ...m, cote: cote.cote, at: cote.at } : m)), added: false };

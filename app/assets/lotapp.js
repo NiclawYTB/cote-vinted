@@ -311,7 +311,7 @@
   }
   function planHtml() {
     const p = currentPlan();
-    const row = (x, k, kind) => `<div class="trow"><span>${esc(x.title)} <button class="linkb" data-ltitle="${kind}${k}">${st.copied === kind + k ? 'copié' : 'copier le titre'}</button></span><b>${eur(x.price)}</b></div>`;
+    const row = (x, k, kind) => `<div class="trow"><span>${esc(x.title)}${x.games && x.games.length > 1 ? `<small class="mu" style="display:block">${esc(x.games.join(', '))}</small>` : ''} <button class="linkb" data-ltitle="${kind}${k}">${st.copied === kind + k ? 'copié' : 'copier le titre'}</button></span><b>${eur(x.price)}</b></div>`;
     return `<div class="tot plan"><div class="l">Plan de revente</div>
       ${p.solo.length ? `<div class="p" style="margin-top:6px"><b>À vendre seuls</b> (${LP.SOLO_MIN} € et plus)</div>${p.solo.map((x, k) => row(x, k, 's')).join('')}` : ''}
       ${p.lots.length ? `<div class="p" style="margin-top:10px"><b>En mini-lots</b> (jeux à moins de ${LP.SOLO_MIN} €, regroupés par console)</div>${p.lots.map((x, k) => row(x, k, 'l')).join('')}` : ''}

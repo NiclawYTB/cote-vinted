@@ -1,5 +1,6 @@
 // core/stock — calculs du stock et des bénéfices (fonctions pures, testables hors appli).
-// Article : { id, name, plat, buy, buyAt, where, est, estAt, note, lot: null | { id, name, url }, sold: null | { price, at, where, fees } }
+// Article : { id, name, plat, buy, buyAt, where, est, estAt, note, lot: null | { id, name, url }, sold: null | { price, at, where, fees, grp? } }
+// Facultatif (v45) : ask = { price, at }, prix affiché en ce moment ; sold.grp = { id, n }, vente groupée (voir vente.js).
 // Le lot est recopié sur chaque article : la sauvegarde (liste d'articles) garde donc aussi les lots.
 // Mots-clés : profit, summary, byMonth, lots, toCsv, merge.
 (function (root) {
@@ -68,16 +69,19 @@
   function toCsv(items) {
     const n = (v) => (Number.isFinite(v) ? String(v).replace('.', ',') : '');
     const q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
-    const head = 'Jeu;Console;Achat;Date achat;Acheté sur;Cote;Vendu;Date vente;Vendu sur;Frais;Bénéfice;Jours;Lot';
+    const head = 'Jeu;Console;Achat;Date achat;Acheté sur;Cote;Vendu;Date vente;Vendu sur;Frais;Bénéfice;Jours;Lot;Prix affiché;Affiché le;Vente groupée';
     return [head, ...items.map((i) => [q(i.name), q(i.plat), n(i.buy), i.buyAt || '', q(i.where), n(i.est),
-      i.sold ? n(i.sold.price) : '', i.sold ? i.sold.at : '', i.sold ? q(i.sold.where) : '', i.sold ? n(i.sold.fees || 0) : '', n(profit(i)), days(i) ?? '', q(i.lot ? i.lot.name : '')].join(';'))].join('\n');
+      i.sold ? n(i.sold.price) : '', i.sold ? i.sold.at : '', i.sold ? q(i.sold.where) : '', i.sold ? n(i.sold.fees || 0) : '', n(profit(i)), days(i) ?? '', q(i.lot ? i.lot.name : ''),
+      i.ask ? n(i.ask.price) : '', i.ask ? i.ask.at || '' : '', i.sold && i.sold.grp ? `${i.sold.grp.n} articles` : ''].join(';'))].join('\n');
   }
 
+  // Une sauvegarde d'avant la v45 ne connaît pas le prix affiché : celui du téléphone reste.
+  const garde = (cur, i) => (cur && cur.ask && !('ask' in i) ? { ...i, ask: cur.ask } : i);
   // Restauration : fusion par id (la sauvegarde importée gagne).
   function merge(cur, incoming) {
     const map = new Map(cur.map((i) => [i.id, i]));
     let added = 0;
-    for (const i of incoming || []) { if (!i || !i.id || !i.name) continue; if (!map.has(i.id)) added++; map.set(i.id, i); }
+    for (const i of incoming || []) { if (!i || !i.id || !i.name) continue; const c = map.get(i.id); if (!c) added++; map.set(i.id, garde(c, i)); }
     return { items: [...map.values()], added };
   }
 

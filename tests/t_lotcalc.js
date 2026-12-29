@@ -61,7 +61,7 @@ eq(C.priceText(rows, { sum: 24, maxBuy: 9 }), '2x Mario Kart 7 3DS (boîte étra
 
 // 7. Plan : la boîte étrangère est dite dans le titre.
 const p = LP.plan([{ query: 'Zelda 3DS', plat: '3DS', est: 20, foreign: true }, { query: 'Cars 3DS', plat: '3DS', est: 4, foreign: true }, { query: 'Igor 3DS', plat: '3DS', est: 4 }], 5, 'cib');
-ok(/Boîte étrangère$/.test(p.solo[0].title) && /\(dont 1 en boîte étrangère\)$/.test(p.lots[0].title), `titres : « ${p.solo[0].title} », « ${p.lots[0].title} »`);
+ok(/\(boîte étrangère\)$/.test(p.solo[0].title) && /\(dont 1 en boîte étrangère\)$/.test(p.lots[0].title), `titres : « ${p.solo[0].title} », « ${p.lots[0].title} »`);
 
 // 8. Derniers lots : 10 au plus, le même lot est mis à jour.
 const H = (id, ...q) => ({ id, at: +id.slice(1), g: q.map((x) => ({ q: x, n: 1 })) });

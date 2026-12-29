@@ -19,7 +19,7 @@
     [/\b(playstation|ps)\s*5\b/g, 'ps5'], [/\b(playstation|ps)\s*4\b/g, 'ps4'], [/\b(playstation|ps)\s*3\b/g, 'ps3'],
     [/\b(playstation|ps)\s*2\b/g, 'ps2'], [/\b(playstation\s*(1|one)|ps\s*1|psx|ps\s*one|psone)\b/g, 'ps1'],
     [/\bps\s*vita\b|\bpsvita\b|\bvita\b/g, 'vita'], [/\bpsp\b/g, 'psp'],
-    [/\bxbox\s*series\s*[xs]\b|\bseries\s*[xs]\b/g, 'xseries'], [/\bxbox\s*one\b/g, 'xone'], [/\bxbox\s*360\b|\bx360\b/g, 'x360'], [/\bxbox\b/g, 'xbox'],
+    [/\bxbox\s*series?(\s*[xs])?(\s*[xs])?\b|\bseries\s*[xs]\b/g, 'xseries'], [/\bxbox\s*one\b/g, 'xone'], [/\bxbox\s*360\b|\bx360\b/g, 'x360'], [/\bxbox\b/g, 'xbox'],
     [/\bmega\s*drive\b|\bmegadrive\b|\bgenesis\b/g, 'megadrive'], [/\bmaster\s*system\b/g, 'mastersystem'],
     [/\bdreamcast\b/g, 'dreamcast'], [/\bsaturn\b/g, 'saturn'], [/\bgame\s*gear\b/g, 'gamegear'],
   ];
@@ -75,8 +75,9 @@
     t = t.replace(/\b(parfait|excellent) etat\b|\bcomme neuf\b/g, ' '); // état de l'annonce, pas le nom du jeu
     t = t.replace(/\bnunch?u(c?k|nk|c)s?\b/g, 'nunchuk').replace(/\bwii ?remote\b|\bwiimotes?\b|\bwii ?motes?\b/g, 'wiimote').replace(/\bjoy ?cons?\b/g, 'joycon')
       .replace(/\bmotion ?plus\b/g, 'motionplus').replace(/\bbalance ?board\b|\bwii ?fit ?board\b/g, 'balanceboard');
+    t = t.replace(/\bnes classics\b/g, 'classics'); // gamme « NES Classics » sur GBA : pas une cartouche NES
     for (const [re, code] of PLAT) t = t.replace(re, ' ' + code + ' ');
-    return t.replace(/\s+/g, ' ').trim();
+    return t.replace(/(\d)\+(?=\d)/g, '$1 + ').replace(/\s+/g, ' ').trim();
   };
   // Résultats gardés en mémoire : une comparaison annonce / recherche normalise 3 fois chacun des deux textes,
   // et chaque nouvelle réponse d'un site refait les calculs de la ligne (≈ 30 expressions par appel, coûteux sur téléphone).
@@ -122,25 +123,34 @@
   // La console en tête du titre, suivie de « avec », « + », « et », « & » puis d'autre chose qu'une console ; ou une capacité de console.
   const CON_HEAD = /^(?:(?:pack|bundle|nintendo|sony|microsoft|belle|superbe) )*(?:switch(?: 2)?|playstation \d|ps ?\d|wii(?: u)?|xbox(?: (?:one|series|360))?(?: [xs])?|(?:new )?[23]ds|ds|psp|ps vita|gamecube|nintendo 64|n64|game ?boy(?: (?:color|advance))?|gba)(?: (?:slim|pro|fat|oled|lite|xl|digital|edition|noire?|blanche?|bleue?|rouge|grise?|neon|v[12]|\d+ ?(?:go|gb|to|tb)))* ?(?:avec|\+|et|&|with|con|mit) ?(?!(?:nintendo |sony )?(?:switch|ps ?\d|playstation|wii|xbox|[23]?ds|psp)\b)/;
   const CON_CAP = /\b(?:32|64|120|160|250|320|500|825) ?(?:go|gb)\b|\b[12] ?(?:to|tb)\b/;
+  // Tous les noms de console en tête : « Super Nintendo + … », « DS Lite rose avec … », « Switch OLED … », « Pack Switch 2 … », « Nintendo Switch édition Animal Crossing ».
+  const HW = '(?:(?:console|belle|superbe|vends?|nintendo|sony|sega|microsoft) )*(?:switch(?: [12])?|playstation(?: \\d| one)?|ps ?\\d|psone|psx|wii(?: u)?|xbox(?: (?:one|series?|360))?(?: [xs])?|(?:new )?(?:nintendo )?[23]ds|ds|psp|ps ?vita|game ?cube|nintendo 64|n64|64|' +
+    'game ?boy(?: (?:color|advance|pocket))?|gba|gbc|super ?(?:nintendo|nes)|snes|nes|mega ?drive(?: [12i]+)?|master system(?: [12i]+)?|saturn|dreamcast|game ?gear)';
+  const HW_MODEL = new RegExp('^' + HW + ' (?:(?:noire?|blanche?|rose|bleue?|rouge|grise?) )?(?:slim|fat|phat|oled|lite|xl|sp|pro(?! (?:evolution|cycling|rugby|fishing|race|skater|beach|foot))|[123]00\\d)\\b(?! jeu\\b)');
+  const HW_PLUS = new RegExp('^' + HW + '(?: (?:noire?|blanche?|bleue?|rouge|grise?|rose|jaune|violette?|verte?|orange|argent|turquoise|corail|transparente?|neon|mini|classic|v[12]))* ?(?:avec|\\+|et|&|with|con|mit) ?(?!(?:nintendo |sony )?(?:switch|ps ?\\d|playstation|wii|xbox|[23]?ds|psp)\\b)');
+  const HW_EDIT = new RegExp('^(?:(?:pack|bundle) ' + HW + '|' + HW + ' edition (?!(?:standard|platin|essential|classic|limit|collector|special|fr|pal|goty|game|complet|steelbook|simple|deluxe|gold|premium|ultimate|original|de luxe)))\\b');
+  const HW_MINI = /\b(?:nes|snes|super nintendo|mega ?drive|playstation)(?: classic)? mini\b/;
   function withConsole(title, tp) {
     const t = fold(title).replace(/[^a-z0-9+&]+/g, ' ').trim();
-    if (CON_HEAD.test(t)) return true;
+    if (CON_HEAD.test(t) || HW_MODEL.test(t) || HW_PLUS.test(t) || HW_EDIT.test(t) || HW_MINI.test(t)) return true;
     return CON_CAP.test(t) && tp.some((p) => /^(ps[345]|switch2?|xone|xseries|x360|wiiu)$/.test(p));
   }
   function matchOne(query, title, item) {
     if (!title) return { score: 0, why: 'sans titre' };
-    const qc = canon(query), ct = canon(title);
+    const qc = canon(query), ct = Q.glue(qc, canon(title));
     const qa = Q.analyze(qc, PLATS, NOISE), ta = Q.analyze(ct, PLATS, NOISE);
     const qn = qa.names, qp = platformOf(query);
     if (!qn.length) return { score: 0, why: 'autre jeu' };
-    const tp = platformOf(title);
+    // « Game Boy » écrit pour une cartouche Game Boy Color, ou « Game Boy Color » pour Pokémon Rouge : même cartouche. GBA : seulement un Pokémon nommé.
+    const tp0 = platformOf(title), one = (l, p) => l.length === 1 && l[0] === p;
+    const tp = (one(tp0, 'gb') && (one(qp, 'gbc') || (one(qp, 'gba') && qa.ver.size))) || (one(tp0, 'gbc') && one(qp, 'gb') && qa.ver.size) ? qp : tp0;
     if (qp.length && tp.length && !tp.some((p) => qp.includes(p))) return { score: 0, why: 'autre console' };
-    const edition = E.compare(query, title, platformOf);
+    const edition = E.compare(query, title, (s) => (s === title ? tp : platformOf(s)));
     if (!edition.ok) return { score: 0, why: edition.why };
     if (isAcc(query)) return accWhy(qc, ct, nameToks(query), new Set(toks(title)), tp);
     // Console vendue avec le jeu sans le mot « console » (« Nintendo Switch avec Mario Kart 8 », « PS4 500 Go + FIFA »), v44.
     if (withConsole(title, tp)) return { score: 0, why: 'accessoire / console' };
-    const junk = ct.match(JUNK);
+    const junk = ct.replace(/\bsans (les? |la |l )?\w+|\bavec (le |son )?poster\b/g, ' ').match(JUNK); // « jeu seul sans manette »
     if (junk && !qc.includes(junk[1])) return { score: 0, why: /^lots?$/.test(junk[1]) ? 'lot' : 'accessoire / console' };
     const off = Q.offTopic(qc, ct, item, tp); // vêtement, carte Pokémon, peluche, boîte vide, HS, copie, accessoire
     if (off) return { score: 0, why: off };
@@ -159,6 +169,7 @@
     if (/\bmario 3d\b/.test(ct) && /\bmario world\b/.test(qc)) return { score: 0, why: 'autre jeu' }; // « Super Mario World » ≠ « Super Mario 3D World »
     if (Q.bundle(qa, ct, PLATS, NOISE)) return { score: 0, why: 'lot' }; // « Minecraft + Mario Kart 8 »
     if (Q.pair(qa, title, canon, PLATS, NOISE)) return { score: 0, why: 'lot' }; // « Mario Kart 8 et Zelda », « FIFA 22 & FIFA 23 »
+    if (Q.several(qa, title, query)) return { score: 0, why: 'lot' }; // « Crash Bandicoot 1 2 3 », « Uncharted 2 et 3 »
     // Mots du nom retrouvés (à une faute de frappe près : « Mincraft », « Twiligth ») ; préfixes de série facultatifs.
     const opt = Q.optional(qa, ta);
     const req = qn.filter((w) => !opt.has(w));
@@ -172,9 +183,20 @@
     }
     const need = want.length <= 2 ? 1 : want.length <= 4 ? 0.75 : 0.8;
     if (hit / want.length < need) return { score: 0, why: 'autre jeu' };
+    // Un mot du nom manque et un autre mot, inconnu, est à sa place : « Alex Kidd in Shinobi World » pour « … Miracle World » (v45).
+    if (hit < want.length && Q.strangers(qa, ta).length) return { score: 0, why: 'autre jeu' };
     // Pénalise les titres beaucoup plus longs (autre jeu de la série, compilation…).
     const extra = [...tset].filter((w) => !got.has(w) && !qn.includes(w) && !opt.has(w)).length;
-    return { score: Math.max(0.5, 1 - extra * 0.05), why: null };
+    const sub = Q.subtitle(qa, ta, NOISE), r = { score: Math.max(0.5, 1 - extra * 0.05), why: null };
+    return sub ? { ...r, sub } : r;
+  }
+  // « Doom Eternal » dans une recherche « Doom » : l'annonce convient prise seule (la recherche peut être raccourcie), mais si au moins 3 autres
+  // annonces n'ont pas ce mot en plus, c'est qu'il s'agit d'un autre jeu ou d'une autre édition → écartée. Sinon tout est gardé, comme avant (v45).
+  const PLAIN = 3;
+  const plain = (query, rows) => rows.filter((i) => !matchWhy(query, i.title, i).sub);
+  function sift(query, rows, sure) {
+    const ok = plain(query, rows);
+    return sure || ok.length >= PLAIN ? ok : rows;
   }
   // Accessoire / console : bonne famille, pas de pack, pas d'autre console ; la langue de l'annonce importe peu.
   function accWhy(qc, ct, qn, tt, tp) {
@@ -199,12 +221,12 @@
   // « vendu seul » signifie vendu à l'unité : cela ne prouve PAS l'absence de boîte.
   const NEUF = /\b(blister|scelle|scellee|sous film|jamais ouvert|sealed|factory sealed|sigillato|precintado|versiegelt|geseald|selado|zafoliowana)\b/;
   const BOX_EMPTY = /\b(boite vide|boitier vide|caja vacia|empty box|empty case|just the box)\b/;
-  const BOX_ONLY = /\b(boite seule|boitier seul|boite uniquement|boitier uniquement|caja sola|box only|case only|box alone|case alone|box without game|case without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sin juego|sans jeu|nur hulle)\b/;
+  const BOX_ONLY = /\b(boite seule|boitier seul|boite uniquement|boitier uniquement|caja sola|(boite|boitier)( \w+){0,8} sans (les? )?(cd|disque|umd|cartouche)|box only|case only|box alone|case alone|box without game|case without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sin juego|sans jeu|nur hulle)\b/;
   const DAMAGE = /\b(casse|cassee|casses|broken|damaged|faulty|defectueux|defectueuse|hs|hors service|ne fonctionne pas|does not work|not working|for parts|pour pieces|a reparer|to repair)\b/;
-  const INCOMPLETE = /\b(incomplet|incomplete|missing parts|pieces manquantes|manque (la )?(boite|notice|cartouche|disque)|sans (la )?(notice|manuel)|no manual|without manual|manual missing)\b/;
-  const LOOSE = /\b(jeu seul|cartouche seule|cartouche seul|disque seul|cd seul|dvd seul|game only|loose game|cart only|cartridge only|disc only|loose cart|sans boite|sans boitier|sans jaquette|sans notice ni boite|en vrac|no box|no case|without box|without case|unboxed|solo cartuccia|solo gioco|solo disco|solo cd|senza scatola|senza custodia|sciolto|solo cartucho|solo juego|sin caja|sin caratula|suelto|nur modul|nur spiel|nur cartridge|nur disc|nur cd|ohne ovp|ohne hulle|ohne verpackung|alleen cartridge|alleen spel|alleen disc|zonder doos|zonder hoes|apenas cartucho|sem caixa|sam kartridz|bez pudelka)\b/;
+  const INCOMPLETE = /\b(incomplet|incomplete|missing parts|(cd|disque|dvd|jeu|cartouche)( \d)? manquante?|pieces manquantes|manque (la )?(boite|notice|cartouche|disque)|sans (la )?(notice|manuel)|no manual|without manual|manual missing)\b/;
+  const LOOSE = /\b(jeu seul|cartouche seule|cartouche seul|disques? seuls?|cds? seuls?|dvds? seuls?|umd seul|game only|loose game|cart only|cartridge only|disc only|loose cart|sans boite|sans boitier|sans jaquette|sans notice ni boite|en vrac|no box|no case|without box|without case|unboxed|solo cartuccia|solo gioco|solo disco|solo cd|senza scatola|senza custodia|sciolto|solo cartucho|solo juego|sin caja|sin caratula|suelto|nur modul|nur spiel|nur cartridge|nur disc|nur cd|ohne ovp|ohne hulle|ohne verpackung|alleen cartridge|alleen spel|alleen disc|zonder doos|zonder hoes|apenas cartucho|sem caixa|sam kartridz|bez pudelka)\b/;
   const CARTRIDGE = /\b(cartouche seule|cartouche seul|cartridge only|cart only|loose cart|solo cartuccia|solo cartucho|nur cartridge|nur modul|alleen cartridge|apenas cartucho|sam kartridz)\b/;
-  const DISC = /\b(disque seul|cd seul|dvd seul|disc only|loose disc|solo disco|solo cd|nur disc|nur cd|nur die cd|alleen disc)\b/;
+  const DISC = /\b(disques? seuls?|cds? seuls?|dvds? seuls?|umd seul|disc only|loose disc|solo disco|solo cd|nur disc|nur cd|nur die cd|alleen disc)\b/;
   const GAME_ONLY = /\b(jeu seul|game only|loose game|solo gioco|solo juego|nur spiel|alleen spel|apenas o jogo)\b/;
   const SUPPORT = /\b(cartouche|cartridge|cartuccia|cartucho|modul|kartridz|cd|disque|disc|disco|dvd|game card|carte de jeu)\b/;
   const BOX = /\b(boite|boitier|notice|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\b/;
@@ -371,6 +393,10 @@
         if (r.n >= 2) return { ...r, guessed: best[0] };
       }
     }
+    if (!acc && good.some((i) => matchWhy(query, i.title, i).sub)) {
+      const keep = sift(query, good, refs && refs.plain >= PLAIN);
+      if (keep.length < good.length) { out['autre jeu ou édition'] = good.length - keep.length; good.splice(0, good.length, ...keep); }
+    }
     if (want === 'cib' && !acc) cibSplit(query, good, out, refs || condRefs(query, [items]));
     good.sort((a, b) => a.price - b.price);
     const favs = good.map((i) => i.fav).filter(Number.isFinite);
@@ -405,10 +431,11 @@
   // (8 fois le prix courant du jeu) : une seule annonce « complet » à 999 € suffirait sinon à fausser la limite.
   function condRefs(query, lists) {
     const rare = RARE.test(canon(query));
-    const rows = lists.flatMap((l) => l || []).filter((i) => i.price > 0 && gameMatch(query, i.title)).sort((a, b) => a.price - b.price);
+    const all = lists.flatMap((l) => l || []).filter((i) => i.price > 0 && gameMatch(query, i.title));
+    const rows = sift(query, all).slice().sort((a, b) => a.price - b.price);
     const top = rows.length ? rows[(rows.length - 1) >> 1].price * 8 : 0;
     const of = (c) => rows.filter((i) => i.price <= top && stateOf(query, i.title, i.cond) === c);
-    return { ex: of('cib').filter((i) => rare || !RARE.test(canon(i.title))).map((i) => i.price), lo: of('loose').map((i) => i.price), top };
+    return { ex: of('cib').filter((i) => rare || !RARE.test(canon(i.title))).map((i) => i.price), lo: of('loose').map((i) => i.price), top, plain: plain(query, all).length };
   }
   function cibSplit(query, good, out, refs) {
     const old = platformOf(query).some((p) => OLD_CART.has(p)); // ailleurs (Switch, disques), presque tout est complet : 3 références au moins
@@ -631,7 +658,7 @@
     return { query: q, plat: p.length ? PLAT_NAME[p[0]] : '?' };
   }
 
-  const api = { withStrip, estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
+  const api = { withStrip, estimateWant, statsFor, condRefs, fixLoose, looseRatio, isAcc, canon, toks, platformOf, nameToks, gameMatch, matchWhy, classifyCondition, condOf, condOk, stateOf, isCarton, wantFor, sift, strictStats, mmStats, pcPick, estimate, totals, parseLine, PLAT_NAME, ageWeightedMedian, listingAge, ageInfo, ageAdjust };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).lot = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

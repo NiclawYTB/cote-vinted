@@ -20,8 +20,11 @@ function measure(list) {
   const r = { games: list.length, good: 0, bad: 0, wrongIn: 0, wrongOut: 0, wrongState: 0, errs: [], none: 0 };
   for (const g of list) {
     const carton = L.isCarton(g.q), log = [];
+    // Même tri que strictStats : état écarté, titre, puis tri d'ensemble (L.sift : « Doom Eternal » dans une recherche « Doom »).
+    const first = new Map(g.rows.map((it) => [it, REJECT.has(L.classifyCondition(it.title)) ? L.classifyCondition(it.title) : L.matchWhy(g.q, it.title, it).why]));
+    const kept = g.rows.filter((it) => !first.get(it)), after = new Set(L.sift ? L.sift(g.q, kept) : kept);
     for (const it of g.rows) {
-      const why = REJECT.has(L.classifyCondition(it.title)) ? L.classifyCondition(it.title) : L.matchWhy(g.q, it.title, it).why;
+      const why = first.get(it) || (after.has(it) ? null : 'autre jeu ou édition');
       const st = why ? 'x' : { cib: 'c', loose: 'l', neuf: 'n', null: 'u' }[String(L.stateOf(g.q, it.title))];
       if (it.k === 'f' || it.k === '~') continue;
       if (it.k === 'x') { r.bad++; if (!why) { r.wrongIn++; log.push(`   FAUX ACCEPTÉ  « ${it.title} »`); } continue; }

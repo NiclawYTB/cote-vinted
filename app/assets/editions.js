@@ -12,7 +12,7 @@
     { id: 'essentials', re: /\b(?:essentials edition|edition essentials|edition essentielles?|gamme essentials)\b/ },
     { id: 'essentials-platform', re: /\bessentials\b/ },
     { id: 'goty', re: /\b(?:goty|game of the year)(?: edition)?\b/ },
-    { id: 'collector', re: /\bcollectors? edition\b|\bedition collectors?\b|\bcollector edition\b|\bedition collector\b/ },
+    { id: 'collector', re: /\bcollectors? edition\b|\bedition collectors?\b|\bcollector edition\b|\bedition collector\b|\b(?:version|coffret|pack)? ?collectors?$|\bcollector (?:ps ?\d|switch|xbox|wii|3?ds|psp|vita)\b/ },
     { id: 'limited', re: /\b(?:limited|limited run|limitee?) edition\b|\bedition limitee?\b|\bedition limitee run\b/ },
     { id: 'special', re: /\b(?:special|speciale) edition\b|\bedition speciale\b/ },
     // Un « bundle » seul est trop ambigu. Seuls les libellés explicites de bundle

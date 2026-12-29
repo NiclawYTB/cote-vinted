@@ -2,6 +2,8 @@
 // Lit le stock (clé « stock », LECTURE SEULE) : jeux et accessoires vendus qui avaient une cote (est) et un prix de vente.
 // Ventes groupées : plusieurs articles vendus au même prix, le même jour, au même endroit et issus du même lot
 // (ex. 3 Wiimotes + Nunchuk + Just Dance à 6,29 € chacun) = une seule vente, comparée à la somme de leurs cotes.
+// Vente groupée enregistrée comme telle (v45, sold.grp) : une seule vente aussi, quel que soit le partage du prix. Ignorée s'il
+// manque un article, une cote, ou si un article n'est pas un jeu : le total ne se compare plus à la somme des cotes.
 // Facteur = ratio médian vente / cote, tiré vers 1 quand il y a peu de ventes (n / (n + 5)), borné 0,8–1,2,
 // appliqué seulement à partir de MIN_N ventes. Une cote déjà corrigée est ramenée à sa valeur brute (historique des
 // facteurs dans la clé « gc:hist ») : pas d'emballement.
@@ -49,12 +51,14 @@
     const rows = (Array.isArray(stock) ? stock : []).filter((it) => it && it.sold && it.sold.price > 0 && it.est > 0 && isGameItem(it));
     const groups = new Map();
     for (const it of rows) {
-      const k = [it.sold.at, it.sold.where, it.sold.price, it.lot && it.lot.id ? it.lot.id : it.id].join('|');
+      const k = it.sold.grp ? 'grp|' + it.sold.grp.id : [it.sold.at, it.sold.where, it.sold.price, it.lot && it.lot.id ? it.lot.id : it.id].join('|');
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(it);
     }
     const out = [];
     for (const list of groups.values()) {
+      const g = list[0].sold.grp;
+      if (g && list.length !== g.n) continue;
       const grouped = list.length >= 2;
       const raw = (it) => { const at = dayOf(it.estAt) || dayOf(it.buyAt) || 0; return it.est / (factorAt(hist, at) || 1); };
       const est = list.reduce((s, it) => s + raw(it), 0);

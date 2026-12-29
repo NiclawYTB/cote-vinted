@@ -20,11 +20,12 @@
     return out;
   }
 
-  // Titre d'annonce : « Nom – Console – Complet ».
-  const COND = { cib: 'Complet', loose: 'Jeu seul', neuf: 'Neuf sous blister' };
+  // Titre d'annonce (annonce.js) : « Nintendo Switch : Mario Kart 8 Deluxe ». L'état choisi pour tout le lot n'est pas écrit
+  // (« Complet » serait une promesse), sauf « sans boîte » : le prix du plan est celui d'un jeu sans boîte.
+  const A = () => (root.VH && root.VH.annonce) || require('./annonce.js');
   function listingTitle(name, plat, want) {
-    const n = String(name).replace(new RegExp('\\s+' + String(plat || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'), '').trim();
-    return [n, plat && plat !== '?' ? plat : '', COND[want] || ''].filter(Boolean).join(' – ');
+    const it = { name: String(name), plat: plat === '?' ? '' : plat };
+    return A().titre(it) + (want === 'loose' && A().genre(it) === 'jeu' ? ' (sans boîte)' : '');
   }
 
   // rows : [{ query, plat, est, want }] ; cost : prix payé pour le lot ; want : état choisi (celui de la ligne d'abord).
@@ -45,17 +46,17 @@
       const part = lone.map(([, l]) => l[0]).slice(0, LOT_MAX * 2);
       lone.forEach(([p]) => delete byPlat[p]);
       const sum = part.reduce((s, r) => s + (r.est != null ? r.est : 1), 0);
-      const names = part.map((r) => listingTitle(r.query, r.plat, '').replace(' – ', ' '));
-      lots.push({ plat: 'divers', games: names, price: Math.max(5, Math.floor(sum * LOT_RATE)), title: `Lot de ${part.length} jeux : ${names.join(', ')}` });
+      const its = part.map((r) => ({ name: r.query, plat: r.plat }));
+      lots.push({ plat: 'divers', games: its.map(A().titre), price: Math.max(5, Math.floor(sum * LOT_RATE)), title: A().titreLot(its) });
     }
     for (const [plat, list] of Object.entries(byPlat)) {
       list.sort((a, b) => (b.est || 0) - (a.est || 0));
       for (let i = 0; i < list.length; i += LOT_MAX) {
         const part = list.slice(i, i + LOT_MAX);
         const sum = part.reduce((s, r) => s + (r.est != null ? r.est : 1), 0);
-        const names = part.map((r) => listingTitle(r.query, r.plat, '').split(' – ')[0]);
+        const its = part.map((r) => ({ name: r.query, plat: plat === '?' ? '' : plat }));
         const price = part.length === 1 ? Math.max(1, Math.floor(sum)) : Math.max(5, Math.floor(sum * LOT_RATE));
-        lots.push({ plat, games: names, price, title: part.length === 1 ? listingTitle(part[0].query, plat, part[0].want || want) : `Lot de ${part.length} jeux ${plat === '?' ? '' : plat} : ${names.join(', ')}`.replace(/\s+/g, ' ') });
+        lots.push({ plat, games: its.map(A().nomJeu), price, title: part.length === 1 ? listingTitle(part[0].query, plat, part[0].want || want) : A().titreLot(its) });
       }
     }
     const revenue = solo.reduce((s, x) => s + x.price, 0) + lots.reduce((s, x) => s + x.price, 0);
@@ -98,7 +99,7 @@
   function planText(p) {
     const L = [];
     if (p.solo.length) { L.push('À VENDRE SEULS'); for (const x of p.solo) L.push(`- ${x.title} : ${eur(x.price)}`); L.push(''); }
-    if (p.lots.length) { L.push('EN MINI-LOTS'); for (const x of p.lots) L.push(`- ${x.title} : ${eur(x.price)}`); L.push(''); }
+    if (p.lots.length) { L.push('EN MINI-LOTS'); for (const x of p.lots) L.push(`- ${x.title} : ${eur(x.price)}`, ...(x.games.length > 1 ? x.games.map((g) => `   ${g}`) : [])); L.push(''); }
     L.push(`Revente prévue : ${eur(p.revenue)}${p.cost != null ? `, coût ${eur(p.cost)}, bénéfice ${p.profit >= 0 ? '+' : ''}${eur(p.profit)}` : ''}`);
     return L.join('\n');
   }

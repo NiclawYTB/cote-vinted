@@ -68,7 +68,7 @@ const etat = async (v) => { $('pcref').value = v; $('pcref').dispatchEvent(new w
   ok(/cartouche sans boîte/.test(names[0]) && /avec sa boîte/.test(names[1]) && !/boîte/.test(names[2]), 'Lot : l’état retenu est écrit sous chaque jeu concerné');
   // Titres du plan de revente : ne pas annoncer « Complet » pour une cartouche.
   const plan = w.VH.lotplan.plan([{ query: 'Pokémon Émeraude GBA', plat: 'GBA', est: 92, want: L.wantFor('Pokémon Émeraude GBA', 'cib') }, { query: 'Mario Kart 8 Deluxe Switch', plat: 'Switch', est: 31 }], 50, 'cib');
-  ok(/Jeu seul$/.test(plan.solo[0].title) && /Complet$/.test(plan.solo[1].title), `plan de revente : « ${plan.solo[0].title} » et « ${plan.solo[1].title} »`);
+  ok(/^Game Boy Advance : Pokémon Émeraude \(sans boîte\)$/.test(plan.solo[0].title) && plan.solo[1].title === 'Nintendo Switch : Mario Kart 8 Deluxe', `plan de revente : « ${plan.solo[0].title} » et « ${plan.solo[1].title} »`);
 
   // 3. Recherche : fiche d'une annonce. État proposé d'après le titre, choix à la main respecté, fiche suivante remise à zéro.
   w.document.querySelector('[data-mode="srch"]').click();

@@ -376,6 +376,29 @@
   .svr{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ecat,#econd,#vcat,#vorder{flex:1 1 0;min-width:0;width:auto;text-overflow:ellipsis}
   .sitem .items.sform{margin-bottom:12px}
+  /* v45 : vendre (annonce, À faire, vente groupée) */
+  .sitem .acts .mini{min-height:44px}
+  .sitem .sask{padding-bottom:6px}
+  .todo{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dotted var(--rule)}
+  .todo span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+  .todo small{display:block;font-size:14px;color:var(--mu);line-height:1.35}.todo small span{display:inline}.todo small b{color:var(--ink);white-space:nowrap}
+  .todo .btn{min-width:92px;padding:0 10px}
+  .perte{color:var(--loss)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .chips .chip{min-height:44px;padding:4px 12px;font-size:15px;color:var(--ink)}
+  .chips .chip.on{background:var(--paper2)}
+  .chips select{flex:1 1 150px;width:auto}
+  .ann{display:flex;flex-direction:column;gap:10px}
+  .ann .p{font-size:14px;color:var(--mu)}.ann b.gain,.slive b.gain{color:var(--gain)}.ann b.perte,.slive b.perte{color:var(--loss)}
+  .ann .chips{margin:0}
+  .ann .af{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+  .ann .af label{font-weight:600}.ann .af textarea,.ann .af input{grid-column:1/-1}
+  .ann textarea{min-height:0}
+  #annp{font:800 28px/1.1 BarlowC,Barlow,sans-serif}#annp::placeholder{font:400 16px Barlow,sans-serif}
+  .ann .back,#sm > .back{min-height:44px}
+  .slive{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-height:22px;font-size:15px}
+  .pickbar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:3;background:var(--paper2);border-top:1.5px solid var(--ink);padding:10px 16px;font-weight:600}
+  .pickpad{height:90px}.pickbar .row{margin-top:8px}.pickbar .btn.wide{padding:0 8px}
   #vm > .fold{border-bottom:0;margin-bottom:8px}
   [hidden]{display:none!important}
 </style>
@@ -500,8 +523,10 @@
 <script src="brands.js"></script>
 <script src="estim.js"></script>
 <script src="ai.js"></script>
+<script src="annonce.js"></script>
 <script src="lotplan.js"></script>
 <script src="stock.js"></script>
+<script src="vente.js"></script>
 <script src="sauvegarde.js"></script>
 <script src="app.js"></script>
 <script src="lotapp.js"></script>

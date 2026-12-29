@@ -67,7 +67,7 @@
   function build(stock, prev, now) {
     const t = Number.isFinite(now) ? now : Date.now();
     const sales = (Array.isArray(stock) ? stock : []).filter((i) => i && i.sold && Number.isFinite(+i.sold.price) && +i.sold.price > 0 &&
-      Number.isFinite(i.est) && i.est > 0 && i.name && !isGameIt(i))
+      Number.isFinite(i.est) && i.est > 0 && i.name && !i.sold.grp && !isGameIt(i)) // vente groupée (v45) : la part de chacun n'est pas un prix de vente
       .sort((a, b) => day(b.sold.at).localeCompare(day(a.sold.at))).slice(0, 60); // les 60 ventes les plus récentes
     let hsh = 5381;
     for (const ch of sales.map((i) => `${i.id}/${i.sold.price}/${i.est}/${day(i.estAt)}`).join(',')) hsh = ((hsh * 33) ^ ch.charCodeAt(0)) >>> 0;

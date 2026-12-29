@@ -5,7 +5,7 @@
 (function (root) {
   const DAY = 86400000, EVERY = 7;
   // Réglages repris seulement s'ils manquent sur ce téléphone. La clé IA n'est pas copiée : le texte finit dans une note.
-  const SETTINGS = ['excl', 'exclOn', 'exclT', 'exclOff', 'radar', 'lcond', 'pcref', 'gc:hist'];
+  const SETTINGS = ['excl', 'exclOn', 'exclT', 'exclOff', 'radar', 'lcond', 'pcref', 'gc:hist', 'annonce'];
   const read = (s, k, d) => { try { const v = JSON.parse(s.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
 
   function make(s, now = Date.now()) {
@@ -32,7 +32,7 @@
         if (!i || !i.id || !i.name) continue;
         const cur = map.get(i.id);
         if (!cur) r.stock++; else if (cur.sold && !i.sold) continue; else r.maj++;
-        map.set(i.id, i);
+        map.set(i.id, cur && cur.ask && !('ask' in i) ? { ...i, ask: cur.ask } : i); // sauvegarde d'avant la v45 : prix affiché gardé
       }
       put('stock', [...map.values()]);
     }

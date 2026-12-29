@@ -151,6 +151,17 @@
     grand theft auto sa|grand theft auto san andreas
     grand theft auto vc|grand theft auto vice city
     jo|jeux olympique|olympic games|sonic
+    ac|assassin creed|assassin's creed|unity/odyssey/valhalla/origin/syndicate/rogue/brotherhood/revelation/mirage/shadow
+    bt 3|budokai tenkaichi 3|budokai tenkaichi 3|dragon/dbz
+    bt 2|budokai tenkaichi 2|budokai tenkaichi 2|dragon/dbz
+    re 0|resident evil 0
+    re 1|resident evil 1
+    re 2|resident evil 2
+    re 3|resident evil 3
+    re 4|resident evil 4
+    re 5|resident evil 5
+    re 6|resident evil 6
+    re 7|resident evil 7
     mw 2,mw2|modern warfare 2|modern warfare 2|cod/duty
     mw 3,mw3|modern warfare 3|modern warfare 3|cod/duty
     bo 2,bo2|black ops 2|black ops 2|cod/duty
@@ -467,17 +478,18 @@
   function bundle(qa, ct, plats, noise) {
     if (!ct.includes('+')) return false;
     const parts = ct.split('+').slice(1);
-    return parts.some((p) => /\b\d+ (jeux|jeu|games?|giochi|juegos|spiele)\b/.test(p) || otherGame(qa, analyze(p.trim(), plats, noise))); // « + 2 jeux offerts »
+    return parts.some((p) => /\b\d+ (jeux|jeu|games?|giochi|juegos|spiele)\b/.test(p) || otherGame(qa, analyze(p.trim(), plats, noise), false, true)); // « + 2 jeux offerts »
   }
   // Un morceau de titre (« … + Mario Kart », « … et FIFA 22 ») nomme-t-il un autre jeu ? weak : séparateur peu sûr (« / »), il faut des mots de jeux connus.
-  function otherGame(qa, pa, weak) {
+  // plus : après un « + », un seul mot de jeu suffit (« Resident Evil 4 + Zero »).
+  function otherGame(qa, pa, weak, plus) {
     const word = (w) => !/^\d+$/.test(w);
     const other = pa.names.filter((w) => word(w) && w.length > 2 && !SELL.has(w) && !qa.names.some((q) => near(q, w)));
     if (other.some((w) => FAMOUS.has(w))) return true;
     const shared = pa.names.some((w) => word(w) && qa.names.some((q) => near(q, w))), num = pa.nums.some((n) => !qa.nums.includes(n));
     const lex = other.filter((w) => lexicon().s.has(w));
     if (weak) return lex.length >= 2 || (shared && (num || lex.length > 0));
-    return other.length >= 2 || (shared && (num || other.length > 0)) || (num && lex.length > 0); // « + Mario Kart » pour un autre Mario ; « et The Last of Us 2 »
+    return other.length >= 2 || (shared && (num || other.length > 0)) || ((num || plus) && lex.length > 0); // « + Mario Kart » pour un autre Mario ; « et The Last of Us 2 »
   }
   // Plusieurs numéros à la suite : « 1 et 2 », « 1 + 2 + 3 », « 2020 et 2021 », « VII + VIII ». Lot, sauf si la recherche les cite tous.
   // Sans mot de liaison, il faut des numéros qui se suivent (« 1 2 3 ») ; « 10/10 », « PS4 et 5 », « 2 joueurs » ne comptent pas.
@@ -511,7 +523,7 @@
   const GAME_ACC = /\b(joycon|cables?|chargeurs?|dock|housses?|sacoche|pochette(?! (carton|cartonnee|d origine))|casques?|stylets?|micros?|microphones?|guitare|batterie|camera|eye ?toy|zapper|pistolet|carte memoire|memory card|capteur|alimentation|adaptateur|coques?|grip|pokeball|poke ball plus|protection ecran)\b/;
   const EMPTY = /\b(boite seule|boitier seul|(boite|boitier)( \w+){0,8} sans (les? )?(jeu|cd|disque|umd|cartouche)|sans (le )?jeu|boite uniquement|boitier uniquement|empty box|box only|case only|solo custodia|solo scatola|solo caja|caja vacia|nur ovp|nur hulle|leerhulle|leere hulle)\b/;
   const BROKEN = /\b(defectueux|defectueuse|ne fonctionne pas|ne marche pas|ne se lance pas|ne lit pas|non fonctionnel|a reparer|en panne)\b/;
-  const FAKE = /\b(repro|reproduction|contrefacon|fausse cartouche|faux|fausse|bootleg|fake|copie)\b/;
+  const FAKE = /\b(repro|mod|moddee?|romhack|hack rom|reproduction|contrefacon|fausse cartouche|faux|fausse|bootleg|fake|copie)\b/;
   // Pas de jeu dans le colis : code, clé, compte, monnaie du jeu, extension. « avec code VIP », « code non utilisé » restent.
   const DIGITAL = /^(code|cle|compte|dlc|pass|carte prepayee)\b|\bcode$|\bcode (de |d )?(telechargement|activation|numerique|digital|dlc|psn|steam|eshop)\b|\bdematerialise\w*|\b(version|jeu|edition|format) (digitale?|numerique)\b|\bcarte prepayee\b|\b(season|expansion|battle) pass\b|\bcompte (psn|steam|ps ?\d|xbox|nintendo|epic)\b|\bmillions?\b/;
   const DEMO = /\b(demo|disque de demo|version demo)\b/;

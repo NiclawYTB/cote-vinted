@@ -6,7 +6,8 @@
 //   x = à écarter (autre jeu, autre console, lot, accessoire, boîte seule, repro, code, produit dérivé, HS, étranger…)
 //   f = bon jeu mais prix fantaisiste (0, 1, 999 €) : hors des taux, ne doit pas bouger la cote
 //   ~ = impossible à trancher avec le seul titre : hors des taux et de la référence
-// Un jeu sur trois (3e, 6e, 9e…) est le groupe « mis de côté » : écrit avant de corriger, seuls ses chiffres sont lus.
+// 78 premiers jeux : un sur trois (3e, 6e, 9e…) est le groupe « mis de côté », écrit avant de corriger, seuls ses chiffres sont lus.
+// 12 derniers jeux (à partir de Rayman Legends) : troisième groupe, écrit une fois le moteur corrigé, mesuré une fois, puis utilisé pour corriger à son tour.
 module.exports = String.raw`
 # Mario Kart Wii
 u 18 mario kart wii
@@ -1493,4 +1494,196 @@ u 24 jeu wii mario party 8 🎲 tbe
 x 60 Wii blanche avec mario party 8
 n 50 Mario Party 8 Wii neuf scellé
 x 12 Mario Party DS
+
+# Rayman Legends PS4
+u 11 Rayman Legends sur PS4 envoi soigné sous 24h
+u 12 Jeu vidéo Rayman Legends PlayStation 4 enfant famille
+c 13 RAYMAN LEGENDS PS4 complet dans sa boite d'origine
+u 10 rayman legend ps4 petite rayure sans gravité
+u 12 Rayman Legends PS4 pour toute la famille
+x 9 Rayman Origins PS3
+x 14 Rayman Legends Definitive Edition Switch
+x 10 Rayman Legends PS3
+x 22 Rayman Legends + Rayman Origins PS4
+x 15 Rayman 3 Hoodlum Havoc PS2
+l 7 Rayman Legends PS4 juste le cd
+x 3 pochette rayman legends ps4 vide
+u 11 Rayman Legends - PS4 - Ubisoft - PEGI 7
+x 12 Rayman Mini PS4 code
+
+# Tekken 3 PS1
+u 20 tekken 3 ps1 jeu de combat culte
+u 21 TEKKEN 3 sur Playstation 1 en parfait état de fonctionnement
+c 25 Tekken 3 PS1 version française complète
+u 19 tekken III ps1
+l 11 Tekken 3 PS1 (cd uniquement)
+x 13 Tekken 2 PS1
+x 12 Tekken Tag Tournament PS2
+x 18 tekken 5 ps2
+x 32 Tekken 2 & Tekken 3 PS1
+x 60 lot ps1 tekken 3 gran turismo crash
+u 20 Tekken 3 PAL platinum PS1 Namco
+x 14 Tekken 3 manuel de jeu seul
+c 24 Tekken 3 PS1 boite cassée mais complet
+x 25 borne arcade tekken 3 autocollant
+
+# Dragon Ball Z Budokai Tenkaichi 3 PS2
+u 40 dragon ball z budokai tenkaichi 3 ps2
+u 42 DBZ Budokai Tenkaichi 3 PS2
+u 41 Dragonball Z Budokai Tenkaichi 3 Playstation 2
+c 48 Dragon Ball Z Budokai Tenkaichi 3 PS2 avec livret
+u 39 dbz tenkaichi 3 ps2
+x 20 Dragon Ball Z Budokai Tenkaichi 2 PS2
+x 12 Dragon Ball Z Budokai 3 PS2
+x 45 Dragon Ball Z Budokai Tenkaichi 3 Wii
+x 10 Dragon Ball Z Budokai PS2
+x 70 Dragon Ball Sparking Zero PS5
+l 24 budokai tenkaichi 3 ps2 disque sans boite
+x 35 dbz budokai tenkaichi 3 ps2 mod version latino
+x 20 Dragon Ball Z Infinite World PS2
+u 41 DBZ BT3 PS2
+
+# Pokémon Perle DS
+u 28 pokemon perle ds
+u 30 Pokémon Version Perle Nintendo DS pokedex complet
+c 38 Pokémon Perle DS complète avec livret et boite
+l 26 pokemon perle ds cartouche uniquement
+u 27 Pokemon Perle authentique DS testée fonctionnelle
+x 28 Pokemon Diamant DS
+x 32 Pokemon Perle Scintillante Switch
+x 60 pokemon diamant et perle ds
+x 9 pokemon perle ds copie
+x 25 Pokemon Pearl DS version anglaise
+x 14 Collier perle pokemon
+x 45 Pokemon Platine DS
+u 29 Pokémon Perle, jeu DS, fr
+x 10 boitier + notice pokemon perle (pas de jeu)
+
+# Super Mario Odyssey Switch
+u 34 super mario odyssey switch
+u 35 Mario Odyssey - Nintendo Switch - comme neuf
+u 33 Super Mario Odissey Switch
+u 35 Super mario odyssey, nintendo switch, parfait état, peu joué
+l 29 Mario Odyssey Switch juste la cartouche
+n 43 Super Mario Odyssey Switch neuf emballé
+x 12 Chapeau cappy super mario odyssey
+x 34 Super Mario Bros Wonder Switch
+x 38 Super Mario 3D World + Bowser's Fury Switch
+x 260 Switch V2 + super mario odyssey + housse
+x 68 Super Mario Odyssey - Super Mario Party Switch
+x 20 the art of super mario odyssey
+u 34 Mario Odyssée switch
+x 16 Mario Odyssey guide collector
+
+# Assassin's Creed Unity PS4
+u 7 assassin's creed unity ps4
+u 8 Assassin Creed Unity PS4
+u 7 Assassins creed unity playstation 4 VF
+c 9 Assassin's Creed Unity PS4 boîtier + cd
+u 7 AC Unity PS4
+x 10 Assassin's Creed Syndicate PS4
+x 12 Assassin's Creed Valhalla PS4
+x 40 Assassin's Creed Unity Guillotine Edition PS4
+x 7 Assassin's Creed Unity Xbox One
+x 14 Assassin's creed unity et syndicate ps4
+u 8 Assassin's Creed : Unity édition spéciale PS4
+l 4 Assassin's Creed Unity PS4 cd sans boite
+x 25 Figurine Arno Assassin's Creed Unity
+x 11 Assassin's Creed Rogue Remastered PS4
+
+# The Last of Us PS3
+u 9 the last of us ps3
+u 10 The Last Of Us sur ps3 chef d'oeuvre
+c 11 Last of us PS3 complet
+u 9 TLOU PS3
+x 12 The Last of Us Remastered PS4
+x 14 The Last of Us Part II PS4
+x 25 The Last of Us Joel edition PS3
+x 30 The Last of Us Ellie Edition PS3
+u 9 last of us ps3 bon état général
+x 18 DVD The last of us saison 1
+l 5 The last of us ps3 cd seulement
+x 16 the last of us + uncharted 3 ps3
+u 10 The Last of Us - PlayStation 3 - Naughty Dog
+x 5 the last of us ps3 boite + jaquette sans disque
+
+# Resident Evil 4 GameCube
+u 26 resident evil 4 gamecube
+u 28 Resident Evil 4 Nintendo Gamecube 2 disques
+c 32 Resident Evil 4 GameCube complet en TBE
+u 25 Resident evil IV game cube
+u 27 RE4 gamecube
+x 14 Resident Evil 4 Wii
+x 12 Resident Evil 4 PS2
+x 35 Resident Evil Zero GameCube
+x 33 Resident Evil GameCube
+x 60 Resident evil 4 + zero gamecube
+x 38 Resident Evil 4 Remake PS5
+x 45 Resident Evil 3 Nemesis GameCube
+x 28 biohazard 4 gamecube
+l 15 Resident Evil 4 GameCube cds uniquement
+
+# Yoshi's Island DS
+u 16 yoshi's island ds
+u 17 Yoshi’s Island DS Nintendo DS
+c 21 Yoshi Island DS complet
+u 16 yoshis island ds
+l 11 Yoshi's island ds en loose
+x 15 Yoshi Touch & Go DS
+x 18 Yoshi's New Island 3DS
+x 28 Yoshi's Island Super Mario Advance 3 GBA
+x 40 Super Mario World 2 Yoshi's Island SNES
+x 30 yoshi's island + mario party ds
+x 20 Peluche Yoshi
+u 17 jeu ds yoshi island nickel
+x 3 livret yoshi's island ds
+x 25 Yoshi's Woolly World Wii U
+
+# Fable II Xbox 360
+u 7 fable 2 xbox 360
+u 8 Fable II Xbox 360
+c 9 Fable II xbox 360 complet avec livret
+u 7 fable II classics xbox 360 lionhead
+l 3 fable 2 xbox 360 disque nu
+x 7 Fable III Xbox 360
+x 9 Fable Anniversary Xbox 360
+x 10 Fable The Lost Chapters Xbox
+x 13 fable 2 et fable 3 xbox 360
+x 13 Fable 2 & 3 Xbox 360
+x 22 Fable II édition limitée collector Xbox 360
+x 12 Fable II Game of the year Xbox 360
+u 8 Fable 2 (Xbox 360) idéal collection
+x 9 fables de la fontaine cd
+
+# Metroid Prime GameCube
+u 20 metroid prime gamecube
+u 21 Metroid Prime Nintendo Game Cube FR
+c 26 Metroid Prime GameCube complet, boite notice carte vip
+u 19 metroid prime game cube choix des joueurs
+l 12 metroid prime ngc cd
+x 35 Metroid Prime 2 Echoes GameCube
+x 45 Metroid Prime Trilogy Wii
+x 38 Metroid Prime Remastered Switch
+x 15 Metroid Prime Pinball DS
+x 18 Metroid Prime Hunters DS
+x 50 Metroid Prime + Metroid Prime 2 GameCube
+x 14 Demo metroid prime hunters
+x 25 Metroid Prime gamecube us ntsc
+x 110 gamecube noire + metroid prime
+
+# Cooking Mama DS
+u 8 cooking mama ds
+u 9 Cooking Mama Nintendo DS jeu de cuisine
+c 10 Cooking Mama DS complet notice boite
+l 5 cooking mama cartouche seule nintendo ds
+x 9 Cooking Mama 2 DS
+x 10 Cooking Mama 3 DS
+x 8 Gardening Mama DS
+x 9 Cooking Mama World Kitchen Wii
+x 15 cooking mama 1 et 2 ds
+x 12 Cooking Mama 4 3DS
+x 9 Babysitting Mama Wii
+u 8 cooking mama ds idéal petite fille
+x 10 Cooking Mama Sweet Shop 3DS
+x 9 Cooking Mama World : Hobbies & Fun DS
 `;

@@ -221,18 +221,18 @@
   // « vendu seul » signifie vendu à l'unité : cela ne prouve PAS l'absence de boîte.
   const NEUF = /\b(blister|scelle|scellee|sous film|jamais ouvert|sealed|factory sealed|sigillato|precintado|versiegelt|geseald|selado|zafoliowana)\b/;
   const BOX_EMPTY = /\b(boite vide|boitier vide|caja vacia|empty box|empty case|just the box)\b/;
-  const BOX_ONLY = /\b(boite seule|boitier seul|boite uniquement|boitier uniquement|caja sola|(boite|boitier)( \w+){0,8} sans (les? )?(cd|disque|umd|cartouche)|box only|case only|box alone|case alone|box without game|case without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sin juego|sans jeu|nur hulle)\b/;
+  const BOX_ONLY = /\b((notice|manuel|livret|jaquette)( de jeu| du jeu)? seule?|boite seule|boitier seul|boite uniquement|boitier uniquement|caja sola|(boite|boitier)( \w+){0,8} sans (les? )?(cd|disque|umd|cartouche)|box only|case only|box alone|case alone|box without game|case without game|empty packaging|boite sans jeu|case no game|solo scatola|solo caja|sin juego|sans jeu|nur hulle)\b/;
   const DAMAGE = /\b(casse|cassee|casses|broken|damaged|faulty|defectueux|defectueuse|hs|hors service|ne fonctionne pas|does not work|not working|for parts|pour pieces|a reparer|to repair)\b/;
   const INCOMPLETE = /\b(incomplet|incomplete|missing parts|(cd|disque|dvd|jeu|cartouche)( \d)? manquante?|pieces manquantes|manque (la )?(boite|notice|cartouche|disque)|sans (la )?(notice|manuel)|no manual|without manual|manual missing)\b/;
-  const LOOSE = /\b(jeu seul|cartouche seule|cartouche seul|disques? seuls?|cds? seuls?|dvds? seuls?|umd seul|game only|loose game|cart only|cartridge only|disc only|loose cart|sans boite|sans boitier|sans jaquette|sans notice ni boite|en vrac|no box|no case|without box|without case|unboxed|solo cartuccia|solo gioco|solo disco|solo cd|senza scatola|senza custodia|sciolto|solo cartucho|solo juego|sin caja|sin caratula|suelto|nur modul|nur spiel|nur cartridge|nur disc|nur cd|ohne ovp|ohne hulle|ohne verpackung|alleen cartridge|alleen spel|alleen disc|zonder doos|zonder hoes|apenas cartucho|sem caixa|sam kartridz|bez pudelka)\b/;
+  const LOOSE = /\b(jeu seul|cartouche seule|cartouche seul|disques? (seuls?|nus?)|cds? seuls?|dvds? seuls?|umd seul|game only|loose game|cart only|cartridge only|disc only|loose cart|sans boite|sans boitier|sans jaquette|sans notice ni boite|en vrac|no box|no case|without box|without case|unboxed|solo cartuccia|solo gioco|solo disco|solo cd|senza scatola|senza custodia|sciolto|solo cartucho|solo juego|sin caja|sin caratula|suelto|nur modul|nur spiel|nur cartridge|nur disc|nur cd|ohne ovp|ohne hulle|ohne verpackung|alleen cartridge|alleen spel|alleen disc|zonder doos|zonder hoes|apenas cartucho|sem caixa|sam kartridz|bez pudelka)\b/;
   const CARTRIDGE = /\b(cartouche seule|cartouche seul|cartridge only|cart only|loose cart|solo cartuccia|solo cartucho|nur cartridge|nur modul|alleen cartridge|apenas cartucho|sam kartridz)\b/;
   const DISC = /\b(disques? seuls?|cds? seuls?|dvds? seuls?|umd seul|disc only|loose disc|solo disco|solo cd|nur disc|nur cd|nur die cd|alleen disc)\b/;
   const GAME_ONLY = /\b(jeu seul|game only|loose game|solo gioco|solo juego|nur spiel|alleen spel|apenas o jogo)\b/;
-  const SUPPORT = /\b(cartouche|cartridge|cartuccia|cartucho|modul|kartridz|cd|disque|disc|disco|dvd|game card|carte de jeu)\b/;
+  const SUPPORT = /\b(umd|cds|disques|cartouche|cartridge|cartuccia|cartucho|modul|kartridz|cd|disque|disc|disco|dvd|game card|carte de jeu)\b/;
   const BOX = /\b(boite|boitier|notice|jaquette|ovp|box|boxed|case|caja|scatola|custodia|hulle|doos|caixa|manuel|manual|livret|booklet|pudelko)\b/;
   const CIB = /\b(complet|complete|completo|completa|komplett|compleet|cib|boxed|in box|avec notice|boite et notice|boite notice|en boite|con scatola|con caja|mit ovp|in ovp|met doos|com caixa|with manual|with booklet|complete in box)\b/;
   const NO_MANUAL = /\b(complet sans notice|complet sans manuel|boite sans notice|boite sans manuel|complete without notice|complete without manual|complete no manual|without manual|no manual|manual not included|sans notice)\b/;
-  const WITH_MANUAL = /\b(boite et notice|boite notice|avec notice|avec manuel|with manual|with booklet|complete in box|cib)\b/;
+  const WITH_MANUAL = /\b(boite et notice|boite notice|avec notice|avec (son |le )?livret|avec manuel|with manual|with booklet|complete in box|cib)\b/;
   // Sans sa boîte, quelle que soit la tournure (« loose », « sans notice ni boîte », « sans sa boîte », « jeu uniquement »).
   const NO_BOX = /\b(sans|pas de|without|no)( (la|sa|le|son|the|notice|manuel|jaquette|et|ni|sans))* (boite|boitier|box|case)\b|\b(loose|jeu uniquement)\b|\b(juste|seulement|uniquement) (le |la )?(jeu|cartouche|cd|disque)\b/;
   // Titre qui commence par « Boîte… » sans parler du jeu : la boîte vendue seule (« Boîte set Mario Kart 8 Deluxe », 8 €).
@@ -265,7 +265,7 @@
     if (DISC.test(t)) return 'disc_only';
     if (GAME_ONLY.test(t)) return 'game_only';
     if (LOOSE.test(t)) return 'game_only';
-    const t2 = t.replace(/\b\d+ ?(cd|disques?|discs?|dvd|disco)\b/g, ' ');
+    const t2 = t.replace(/\b\d{1,2} ?(cds?|disques?|discs?|dvd|disco)\b/g, ' ');
     if (SUPPORT.test(t2)) return BOX.test(t2) ? 'complete_no_manual' : 'game_only';
     // « complet » seul ou boîte présente : complet, sans savoir s'il y a la notice. « boîte » sans autre précision : on ne sait pas.
     if (CIB.test(t2) || IN_BOX.test(' ' + fold(title).replace(/\+/g, ' + ').replace(/[^a-z0-9+]+/g, ' ').replace(NOT_COND, ' ') + ' ')) return 'complete';

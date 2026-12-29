@@ -1,8 +1,8 @@
-// Banc d'essai de la cote jeux : 78 jeux, 1 330 titres d'annonces étiquetés à la main (banc_jeux_data.js).
+// Banc d'essai de la cote jeux : 90 jeux, 1 498 titres d'annonces étiquetés à la main (banc_jeux_data.js).
 // ⚠️ Titres et prix SIMULÉS (aucun accès à Vinted) : les taux disent si le moteur trie bien ces titres-là, pas sa précision sur le vrai marché.
 // Garde-fou : échoue si un taux devient moins bon que la référence SEUIL ci-dessous (à resserrer quand le moteur progresse, jamais à relâcher sans l'expliquer
 // dans JEUX_BASELINE.md). Détail des erreurs du groupe de travail : BANC=1 node tests/t_banc_jeux.js
-// Le groupe « mis de côté » (un jeu sur trois) n'affiche que ses totaux : ne pas régler le moteur dessus.
+// Le groupe « mis de côté » (un jeu sur trois des 78 premiers) n'affiche que ses totaux : ne pas régler le moteur dessus.
 const path = require('node:path');
 const L = require(path.join(__dirname, '../app/assets/lot.js'));
 const Q = require(path.join(__dirname, '../app/assets/query.js'));
@@ -12,7 +12,7 @@ const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) =>
 const REJECT = new Set(['box_empty', 'box_only', 'damaged', 'incomplete']); // mêmes états écartés que strictStats
 const games = DATA.split(/^# /m).slice(1).map((b, i) => {
   const [q, ...ls] = b.trim().split('\n');
-  return { q: q.trim(), held: i % 3 === 2, rows: ls.filter(Boolean).map((l) => { const m = /^([culnxf~]) (\d+(?:\.\d+)?) (.+)$/.exec(l); if (!m) throw new Error('ligne illisible : ' + l); return { k: m[1], price: +m[2], title: m[3] }; }) };
+  return { q: q.trim(), g: i >= 78 ? 'tardif' : i % 3 === 2 ? 'cote' : 'travail', rows: ls.filter(Boolean).map((l) => { const m = /^([culnxf~]) (\d+(?:\.\d+)?) (.+)$/.exec(l); if (!m) throw new Error('ligne illisible : ' + l); return { k: m[1], price: +m[2], title: m[3] }; }) };
 });
 
 const detail = process.env.BANC === '1';
@@ -41,7 +41,7 @@ function measure(list) {
     if (got == null) r.none++;
     const e = got == null ? 1 : Math.abs(got - ref) / ref;
     r.errs.push(e);
-    if (detail && !g.held && (log.length || e > 0.05)) console.log(`${g.q} : cote ${got} €, référence ${ref} €\n${log.join('\n')}`);
+    if (detail && g.g !== 'cote' && (log.length || e > 0.05)) console.log(`${g.q} : cote ${got} €, référence ${ref} €\n${log.join('\n')}`);
   }
   const pc = (a, b) => Math.round((a / b) * 1000) / 10;
   const n = r.good + r.bad;
@@ -49,9 +49,17 @@ function measure(list) {
     ecartMoyen: pc(r.errs.reduce((a, v) => a + v, 0), r.errs.length), ecartMax: pc(Math.max(...r.errs), 1), jeuxFaux: r.errs.filter((e) => e > 0.1).length, sansCote: r.none, brut: `${r.wrongIn}/${r.bad} faux acceptés, ${r.wrongOut}/${r.good} bons rejetés, ${r.wrongState} mauvais états` };
 }
 const t0 = Date.now();
-const RES = { travail: measure(games.filter((g) => !g.held)), cote: measure(games.filter((g) => g.held)) };
+const GROUPS = { travail: 'Groupe de travail', cote: 'Groupe mis de côté', tardif: 'Groupe tardif' };
+const RES = Object.fromEntries(Object.keys(GROUPS).map((k) => [k, measure(games.filter((g) => g.g === k))]));
 const ms = Date.now() - t0;
-for (const [k, l] of [['travail', 'Groupe de travail'], ['cote', 'Groupe mis de côté']]) {
-  const m = RES[k];
+// Référence v45 : [bien classés min, faux acceptés max, bons rejetés max, mauvais état max, écart de cote moyen max] en %.
+const SEUIL = { travail: [0, 100, 100, 100, 100], cote: [0, 100, 100, 100, 100], tardif: [0, 100, 100, 100, 100] };
+let fails = 0;
+for (const [k, l] of Object.entries(GROUPS)) {
+  const m = RES[k], [ok, fa, br, me, ec] = SEUIL[k];
   console.log(`${l} (${m.jeux} jeux, ${m.titres} titres) : ${m.ok} % bien classés | faux acceptés ${m.fauxAcceptes} % | bons rejetés ${m.bonsRejetes} % | mauvais état ${m.mauvaisEtat} % | écart de cote moyen ${m.ecartMoyen} %, max ${m.ecartMax} % | ${m.jeuxFaux} jeu(x) à plus de 10 % | ${m.brut}`);
+  if (m.ok < ok || m.fauxAcceptes > fa || m.bonsRejetes > br || m.mauvaisEtat > me || m.ecartMoyen > ec || m.sansCote) { fails++; console.log(`ÉCHEC ${l} : moins bon que la référence (${SEUIL[k].join(' / ')})${m.sansCote ? `, ${m.sansCote} jeu(x) sans cote` : ''}`); }
 }
+if (ms > 5000) { fails++; console.log(`ÉCHEC banc trop lent (${ms} ms)`); }
+console.log(fails ? `${fails} échec(s)` : `tout est bon (${ms} ms)`);
+process.exit(fails ? 1 : 0);

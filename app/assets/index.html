@@ -373,6 +373,11 @@
   .bw .bwo{padding-right:12px;border-style:dashed;color:var(--mu)}
   #eExcl .bw .chip{min-height:44px}
   #eExcl input{margin-bottom:12px}
+  /* v45 : mes prix */
+  .lfirst{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:4px;font-weight:600}
+  .lfirst input{width:20px;height:20px;flex:none;margin:0;padding:0;accent-color:var(--ink)}
+  .lfirst small{margin-left:auto;font-weight:400;font-size:14px;color:var(--mu);text-align:right}
+  .gr > span:first-child{min-width:0;overflow-wrap:anywhere}.gp{flex:0 0 40%;text-align:right;font-weight:600}
   .svr{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ecat,#econd,#vcat,#vorder{flex:1 1 0;min-width:0;width:auto;text-overflow:ellipsis}
   .sitem .items.sform{margin-bottom:12px}
@@ -433,6 +438,7 @@
       <select id="lcond" aria-label="État" style="flex:0 0 32%"><option value="cib">Complets</option><option value="loose">Sans boîte</option><option value="neuf">Neufs</option></select>
       <button class="btn" id="lgo">Estimer</button><button class="btn g" id="lstop" hidden>Stop</button>
     </div>
+    <label class="lfirst"><input id="lfirst" type="checkbox"><span>Mes prix d'abord</span><small id="lfirstn"></small></label>
   </div>
   <div id="srchH" hidden>
     <div class="seg"><button data-src="vinted" class="on">Vinted</button><button data-src="radar">Radar <span class="nb" id="rcount" hidden></span></button><button data-src="lbc" disabled aria-label="Leboncoin, bientôt">Leboncoin</button></div>
@@ -496,6 +502,7 @@
 <script src="filtres.js"></script>
 <script src="confidence.js"></script>
 <script src="cotes.js"></script>
+<script src="guide.js"></script>
 <script src="vparse.js"></script>
 <script src="brands.js"></script>
 <script src="estim.js"></script>
@@ -509,6 +516,7 @@
 <script src="catalog.js"></script>
 <script src="catapp.js"></script>
 <script src="mescotes.js"></script>
+<script src="guideapp.js"></script>
 <script src="mescotesapp.js"></script>
 <script src="vsearch.js"></script>
 <script src="gamecalib.js"></script>

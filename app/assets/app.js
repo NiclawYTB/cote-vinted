@@ -322,16 +322,17 @@
     $('go').innerHTML = st.busy ? '<span class="spin">↻</span>' : 'Coter';
     if (!Object.keys(st.res).length) return;
     const ok = Object.fromEntries(SOURCES.map((s) => [s.id, st.res[s.id] && st.res[s.id].stats]));
-    const e = estNow(ok);
+    // e0 = cote calculée d'après les annonces (la seule enregistrée) ; e = la même, ou ton prix (guide, cote à toi) si elle manque.
+    const e0 = estNow(ok), mine = VH.guide && isGame(st.q) ? VH.guide.find(st.q, st.pcref) : null, e = st.busy && e0.est == null ? e0 : mine ? VH.guide.mix(e0, mine) : e0;
     const rawConfidence = Object.fromEntries(SOURCES.filter((s) => st.res[s.id] && ['ok', 'few'].includes(st.res[s.id].status) && Array.isArray(st.res[s.id].items)).map((s) => [s.id, X.filter(st.res[s.id].items, st.exclusionWords, st.exclusionsEnabled).items]));
-    const confidence = isGame(st.q) && VH.confidence ? VH.confidence.calculate(st.q, rawConfidence, ok, st.pcref, e.est) : null;
+    const confidence = isGame(st.q) && VH.confidence ? VH.confidence.calculate(st.q, rawConfidence, ok, st.pcref, e0.est) : null;
     const est = e.est;
     // Boîte en carton : l'autre prix (avec ou sans la boîte) est toujours donné, sur les mêmes annonces.
     const other = isGame(st.q) && L.isCarton(st.q) && st.pcref !== 'neuf' ? L.estimateWant(st.q, rawConfidence, st.pcref === 'cib' ? 'loose' : 'cib').e.est : null;
     const cartonTxt = other == null ? '' : `<div class="alt">${st.pcref === 'cib' ? 'Cartouche sans sa boîte' : 'Avec sa boîte en carton'} : <b>${eur(other)}</b></div>`;
     const sold = soldVinted(searchQ());
-    const tdy = trend(searchQ(), est);
-    if (!st.busy && est != null && isGame(st.q)) VH.cotes.put(st.q, st.pcref, e, ok);
+    const tdy = trend(searchQ(), e0.est);
+    if (!st.busy && e0.est != null && isGame(st.q)) VH.cotes.put(st.q, st.pcref, e0, ok);
     const outs = {};
     for (const o of Object.values(st.out)) for (const [k, n] of Object.entries(o || {})) outs[k] = (outs[k] || 0) + n;
     const outTxt = Object.entries(outs).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ');
@@ -342,7 +343,7 @@
     const confidenceCls = confidence ? ({ élevé: 'affaire', moyen: 'ok', faible: 'cher' }[confidence.level]) : '';
     const historyReady = SOURCES.every((src) => !st.res[src.id] || st.res[src.id].status !== 'loading');
     const historyCount = confidence ? confidence.count : GH.listingCount(ok);
-    if (isGame(st.q) && !st.busy && historyReady && est != null && historyCount > 0)
+    if (isGame(st.q) && !st.busy && historyReady && e0.est != null && historyCount > 0)
       GH.record(localStorage, st.q, st.pcref, { price: est, count: historyCount, confidenceScore: confidence ? confidence.score : null, confidence: confidence ? confidence.level : e.conf });
     const vin = ok.vinted;
     const quick = est != null ? Math.floor(est * 0.85 * 2) / 2 : null;
@@ -353,19 +354,21 @@
     const gain = (p) => (p != null && Number.isFinite(buy) ? Math.round((p - buy) * 100) / 100 : null);
     const g = gain(est), gq = gain(quick);
     const cls = g == null ? '' : buy <= maxBuy ? 'affaire' : g > 0 ? 'ok' : 'cher';
-    const level = confidence ? confidence.level : { 'élevée': 'élevé', moyenne: 'moyen', faible: 'faible' }[e.conf];
+    const level = e.mine ? null : confidence ? confidence.level : { 'élevée': 'élevé', moyenne: 'moyen', faible: 'faible' }[e.conf];
     const sure = { 'élevé': 'Prix fiable', moyen: 'Prix à vérifier', faible: 'Prix peu sûr' }[level];
     const etat = !isGame(st.q) ? '' : L.isAcc(st.q) ? (st.pcref === 'neuf' ? 'Accessoire neuf' : 'Accessoire sans boîte') : { cib: 'Complet', loose: 'Sans boîte', neuf: 'Neuf scellé' }[st.pcref];
     const chips = e.flags.map((f) => CHIP[f]).filter(Boolean);
+    if (e.tip) chips.unshift(e.tip.replace(/^./, (c) => c.toUpperCase()));
     const kpi = (l, v, n) => `<div><span>${l}</span><b>${v == null ? '—' : eur(v)}</b><small>${n}</small></div>`;
     const why = () => `<div class="p">D'après les ${esc(e.basis)}${e.flags.length ? '. ' + esc(e.flags.join(', ')).replace(/^./, (c) => c.toUpperCase()) : ''}.</div>
-      ${confidence ? `<div class="p">Fiabilité ${confidence.score}/100${confidence.reasons.length ? ' : ' + esc(confidence.reasons.join(', ')) : ''}.</div>` : e.conf ? `<div class="p">Confiance ${e.conf} : ${esc(e.confWhy.join(', '))}.</div>` : ''}
+      ${mine && mine.from === 'guide' ? `<div class="p">Ton guide : ${mine.one ? `${eur(mine.v)}, un seul prix` : `sans boîte ${eur(mine.loose)}, complet ${eur(mine.cib)}`}${mine.note ? ` (${esc(mine.note)})` : ''}.</div>` : mine ? `<div class="p">Ta cote : ${eur(mine.v)}.</div>` : ''}
+      ${confidence && !e.mine ? `<div class="p">Fiabilité ${confidence.score}/100${confidence.reasons.length ? ' : ' + esc(confidence.reasons.join(', ')) : ''}.</div>` : e.conf ? `<div class="p">Confiance ${e.conf} : ${esc(e.confWhy.join(', '))}.</div>` : ''}
       ${SOURCES.filter((x) => ok[x.id] && ok[x.id].q1 != null).map((x) => { const y = ok[x.id]; return `<div class="p"><b>${x.name}</b> : ${eur(y.q1)} à ${eur(y.q3)}, ${y.kept} gardée${y.kept > 1 ? 's' : ''} sur ${y.total}${ageTxt(y)}</div>`; }).join('')}
       ${outTxt ? `<div class="p">Annonces écartées : ${esc(outTxt)}.</div>` : ''}
       ${vin && vin.fav != null ? `<div class="p">${String(vin.fav).replace('.', ',')} favoris en moyenne sur Vinted.</div>` : ''}`;
     const none = SOURCES.filter((x) => st.res[x.id] && ['empty', 'few'].includes(st.res[x.id].status) && !st.res[x.id].stats).map((x) => x.id);
     const exN = Object.values(st.excluded).reduce((a, n) => a + (Number(n) || 0), 0);
-    $('m').innerHTML = (est != null ? `<section class="res"><div class="l">Prix conseillé sur Vinted</div><div class="v">${eur(est)}</div>
+    $('m').innerHTML = (est != null ? `<section class="res"><div class="l">${e.mine ? 'Pas de prix fiable en ligne : voici le tien' : 'Prix conseillé sur Vinted'}</div><div class="v">${eur(est)}</div>
         <div class="side">${sure ? `<span class="vd ${confidenceCls || confCls}">${sure}</span>` : ''}${etat ? `<span>${etat}</span>` : ''}${chips.length ? `<span class="mu">${esc(chips.join(', '))}</span>` : ''}${tdy && tdy.pct ? `<span class="mu">${tdy.pct > 0 ? '+' : ''}${tdy.pct} % depuis le ${new Date(tdy.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>` : ''}</div>
         ${level === 'faible' && !st.busy ? '<div class="warnl">Trop peu d\'annonces comparables : regarde-les avant d\'acheter.</div>' : ''}
         ${cartonTxt}
@@ -437,8 +440,9 @@
     if (period) { historyDays = Number(period.dataset.ghDays) || 30; render(); return; }
     if (e.target.closest('[data-addstock]') && VH.stock) {
       const ok = Object.fromEntries(SOURCES.map((s) => [s.id, st.res[s.id] && st.res[s.id].stats]));
-      const est = estNow(ok).est;
-      VH.stock.openForm({ name: st.q.trim(), buy: st.price, est });
+      let e = estNow(ok);
+      if (e.est == null && VH.guide && isGame(st.q)) e = VH.guide.mix(e, VH.guide.find(st.q, st.pcref));
+      VH.stock.openForm({ name: st.q.trim(), buy: st.price, est: e.est, mine: e.mine });
       return;
     }
     const h = e.target.closest('[data-h]');

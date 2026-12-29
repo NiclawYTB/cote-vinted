@@ -29,13 +29,14 @@
   }
 
   function comparableRows(query, rows, want) {
-    return rows.flatMap((item) => {
+    const same = rows.flatMap((item) => {
       const match = L.matchWhy(query, item.title, item);
       if (!match || match.why || match.score <= 0) return [];
       const condition = L.condOf(item.title, item.cond);
       if (!L.condOk(want, L.stateOf(query, item.title, item.cond))) return []; // même tri que la cote (lot.js)
       return [{ ...item, condition, match: match.score }];
     });
+    return L.sift ? L.sift(query, same) : same;
   }
 
   function outlierRatio(prices) {

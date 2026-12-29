@@ -32,14 +32,31 @@
   // Deux mots « presque pareils » ? Prudent : même première lettre, jamais de chiffres, tolérance selon la longueur
   // (4–5 lettres : 2 lettres inversées seulement, « Crash » ≠ « Crush » ; 6–9 : une faute, « Survivor » ≠ « Survival » ;
   // 10 et plus : deux fautes). Les fautes de la recherche elle-même sont corrigées à part (fix, vocabulaire des jeux).
+  const single = (w) => w.replace(/(.)\1/g, '$1');
   function near(a, b) {
     if (a === b) return true;
     if (!a || !b || a[0] !== b[0] || /\d/.test(a) || /\d/.test(b)) return false;
     const n = Math.min(a.length, b.length);
+    if (n >= 3 && single(a) === single(b)) return true; // lettre doublée ou non : « Kid » = « Kidd », « Aladin » = « Aladdin »
     if (n < 4) return false;
-    if (n < 6) return swapped(a, b);
+    if (a === b + 's' || b === a + 's') return true; // « Luigis Mansion » = « Luigi's Mansion »
+    if (n < 6) return swapped(a, b) || (n === 5 && a.length !== b.length && dist(a, b, 1) <= 1); // « Breth » = « Breath » : lettre oubliée, jamais remplacée
     const k = n >= 10 ? 2 : 1;
     return dist(a, b, k) <= k;
+  }
+  // Mots collés ou coupés autrement que dans la recherche : « EldenRing », « AstroBot », « LittleBig Planet », « Star Fox ». Rend le titre écrit comme la recherche.
+  function glue(qc, ct) {
+    const q = qc.split(' '), t = ct.split(' '), out = [];
+    const full = new Set(q);
+    for (let i = 0; i < t.length;) {
+      let done = false;
+      for (let k = 3; k >= 2 && !done; k--) {
+        if (t[i].length >= 6 && !full.has(t[i])) for (let j = 0; j + k <= q.length; j++) if (q.slice(j, j + k).join('') === t[i] && /^[a-z]+$/.test(t[i])) { out.push(...q.slice(j, j + k)); i++; done = true; break; }
+        if (!done && i + k <= t.length) { const w = t.slice(i, i + k).join(''); if (w.length >= 6 && /^[a-z]+$/.test(w) && full.has(w)) { out.push(w); i += k; done = true; } }
+      }
+      if (!done) out.push(t[i++]);
+    }
+    return out.join(' ');
   }
 
   // Correcteur de la recherche (vocabulaire des jeux, mots réels protégés) : un peu plus tolérant, 2 fautes dès 8 lettres.
@@ -127,6 +144,28 @@
     supermario|super mario
     goldeneye|golden eye
     pokeball,poke ball|pokeball|poke ball
+    mario cart|mario kart
+    p4g|persona 4 golden
+    mh3u|monster hunter 3 ultimate
+    mh4u|monster hunter 4 ultimate
+    grand theft auto sa|grand theft auto san andreas
+    grand theft auto vc|grand theft auto vice city
+    jo|jeux olympique|olympic games|sonic
+    ac|assassin creed|assassin's creed|unity/odyssey/valhalla/origin/syndicate/rogue/brotherhood/revelation/mirage/shadow
+    bt 3|budokai tenkaichi 3|budokai tenkaichi 3|dragon/dbz
+    bt 2|budokai tenkaichi 2|budokai tenkaichi 2|dragon/dbz
+    re 0|resident evil 0
+    re 1|resident evil 1
+    re 2|resident evil 2
+    re 3|resident evil 3
+    re 4|resident evil 4
+    re 5|resident evil 5
+    re 6|resident evil 6
+    re 7|resident evil 7
+    mw 2,mw2|modern warfare 2|modern warfare 2|cod/duty
+    mw 3,mw3|modern warfare 3|modern warfare 3|cod/duty
+    bo 2,bo2|black ops 2|black ops 2|cod/duty
+    bo 3,bo3|black ops 3|black ops 3|cod/duty
   `);
   // « The Legend of Zelda » = « Zelda » (pour comparer seulement : le texte tapé reste tel quel pour les sites).
   const CONTRACT = rows(`
@@ -260,6 +299,17 @@
     age perdu|lost age|lost age|golden
     sombre aube|dark dawn|dark dawn|golden
     let go to the city|city folk|city folk|crossing
+    animaux cie,animaux et cie,animaux compagnie,animaux et compagnie|pets|pets|sims
+    naufrage|castaway|castaway|sims
+    enquete|investigation|investigation|conan/closed
+    detective conan|case closed|case closed
+    monstre et cie,monstre cie,monstre et compagnie|monster inc|monsters inc
+    moi moche et mechant|despicable me|despicable me
+    alice au pay des merveille|alice in wonderland|alice in wonderland
+    princess et la grenouille|princess and the frog|princess and the frog
+    pirate des caraibe|pirates of the caribbean|pirates of the caribbean
+    planete au tresor|treasure planet|treasure planet
+    retour vers le futur|back to the future|back to the future
   `);
   // Sous-titres d'une même série : deux sous-titres différents = deux jeux différents.
   const GROUPS = [
@@ -291,6 +341,8 @@
   const ONE_LANG = new Set(['gb', 'gbc', 'gba', 'ds']);
   const ROMAN = { ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10', xi: '11', xii: '12', xiii: '13', xiv: '14', xv: '15', xvi: '16' };
 
+  const YEARLY = new Set('fifa fc nba nhl madden wwe motogp wrc f1 soccer dance'.split(' '));
+
   function compile(list) {
     const idx = new Map(), singles = [];
     for (const r of list) {
@@ -305,7 +357,7 @@
   // Remplace les expressions d'une table dans une suite de mots (le premier mot exact, les suivants à une faute près).
   // opt.has : mots présents (portée) ; opt.fuzzy : un mot seul peut aussi être reconnu malgré une faute (« Platinne » = Platine) ;
   // opt.out(r) : ce qui remplace (r.to pour comparer, r.en pour PriceCharting) ; opt.orig : mots à garder tels quels sinon.
-  const inScope = (r, has) => !r.scope || r.scope.some((w) => has.has(w));
+  const inScope = (r, has) => !r.scope || r.scope.some((w) => has.has(w) || (w.length >= 6 && [...has].some((x) => near(w, x)))); // « Leyton »
   function apply(tok, tb, opt) {
     const res = [];
     for (let i = 0; i < tok.length;) {
@@ -358,6 +410,9 @@
     t = apply(t, C_TR, { has: new Set(t), out: (r) => r.to });
     // Chiffres romains (Final Fantasy VII = 7) ; « x » ou « v » collé à un chiffre (« x2 », « 2 x ») = quantité, laissé tel quel.
     t = t.map((w, i) => { const r = ROMAN[w]; if (!r) return w; if ((w === 'v' || w === 'x') && (/^\d/.test(t[i - 1] || '') || /^\d/.test(t[i + 1] || '') || t[i - 1] === 'lot')) return w; return r; });
+    // Jeux annuels : « FIFA 2023 » = « FIFA 23 », « NBA 2K 23 » = « NBA 2K23 ». Pas « Coupe du monde FIFA 2010 » (autre jeu que FIFA 10).
+    if (t.some((w) => YEARLY.has(w)) && !t.some((w) => /^(coupe|cup|monde|mondial)$/.test(w))) t = t.map((w) => (/^(2k)?20\d\d$/.test(w) ? w.replace(/^(2k)?20/, '$1') : w));
+    t = t.flatMap((w, i) => (w === '2k' && /^\d\d$/.test(t[i + 1] || '') ? ['2k' + t[i + 1]] : /^\d\d$/.test(w) && t[i - 1] === '2k' ? [] : [w]));
     const names = [...new Set(t.filter((w) => !plats.has(w) && !noise.has(w) && !MNOISE.has(w) && (w.length > 1 || /\d/.test(w))))];
     const ver = new Set(t.includes('pokemon') ? names.filter((w) => PK_VER.has(w)) : []);
     const mem = new Map();
@@ -392,7 +447,11 @@
   // Mots du nom qu'on peut ne pas trouver dans l'annonce (préfixes de série, nom de la série quand le sous-titre est là).
   function optional(qa, ta) {
     const o = new Set([...qa.names].filter((w) => OPT.has(w)));
-    for (const [k, g] of qa.mem) if (ta.mem.has(k)) g.opt.forEach((w) => o.add(w));
+    for (const [k, g] of qa.mem) if (ta.mem.has(k)) { g.opt.forEach((w) => o.add(w)); qa.names.forEach((w) => { if (/^(time|mask|wild|princess|sword)$/.test(w)) o.add(w); }); } // « Zelda Ocarina N64 »
+    if (qa.names.includes('mario') && !ta.names.includes('super')) o.add('super'); // « Mario 64 » = « Super Mario 64 »
+    // « Sonic Mega Drive » = « Sonic the Hedgehog », si le titre ne nomme rien d'autre (pas « Sonic Spinball »).
+    const alone = !ta.names.some((w) => !/^\d+$/.test(w) && !SELL.has(w) && !qa.names.includes(w));
+    if (alone) for (const [a, b] of [['sonic', 'hedgehog'], ['spyro', 'dragon'], ['crash', 'bandicoot']]) if (qa.names.includes(a) && ta.names.includes(a)) o.add(b);
     return o;
   }
   // Suite numérotée : « Pokémon Noire 2 », « Kingdom Hearts II », « Black Ops 3 » quand la recherche n'a pas ce numéro.
@@ -419,12 +478,32 @@
   function bundle(qa, ct, plats, noise) {
     if (!ct.includes('+')) return false;
     const parts = ct.split('+').slice(1);
-    for (const p of parts) {
-      if (/\b\d+ (jeux|jeu|games?|giochi|juegos|spiele)\b/.test(p)) return true; // « + 2 jeux offerts »
-      const pa = analyze(p.trim(), plats, noise);
-      const other = pa.names.filter((w) => !/^\d+$/.test(w) && !qa.names.some((q) => near(q, w)));
-      if (other.length >= 2) return true;
-      if (other.length < pa.names.length - pa.nums.length && pa.nums.some((n) => !qa.nums.includes(n))) return true; // « + FIFA 15 »
+    return parts.some((p) => /\b\d+ (jeux|jeu|games?|giochi|juegos|spiele)\b/.test(p) || otherGame(qa, analyze(p.trim(), plats, noise), false, true)); // « + 2 jeux offerts »
+  }
+  // Un morceau de titre (« … + Mario Kart », « … et FIFA 22 ») nomme-t-il un autre jeu ? weak : séparateur peu sûr (« / »), il faut des mots de jeux connus.
+  // plus : après un « + », un seul mot de jeu suffit (« Resident Evil 4 + Zero »).
+  function otherGame(qa, pa, weak, plus) {
+    const word = (w) => !/^\d+$/.test(w);
+    const other = pa.names.filter((w) => word(w) && w.length > 2 && !SELL.has(w) && !qa.names.some((q) => near(q, w)));
+    if (other.some((w) => FAMOUS.has(w))) return true;
+    const shared = pa.names.some((w) => word(w) && qa.names.some((q) => near(q, w))), num = pa.nums.some((n) => !qa.nums.includes(n));
+    const lex = other.filter((w) => lexicon().s.has(w));
+    if (weak) return lex.length >= 2 || (shared && (num || lex.length > 0));
+    return other.length >= 2 || (shared && (num || other.length > 0)) || ((num || plus) && lex.length > 0); // « + Mario Kart » pour un autre Mario ; « et The Last of Us 2 »
+  }
+  // Plusieurs numéros à la suite : « 1 et 2 », « 1 + 2 + 3 », « 2020 et 2021 », « VII + VIII ». Lot, sauf si la recherche les cite tous.
+  // Sans mot de liaison, il faut des numéros qui se suivent (« 1 2 3 ») ; « 10/10 », « PS4 et 5 », « 2 joueurs » ne comptent pas.
+  function several(qa, title, query) {
+    const cut = (s) => fold(s).replace(/\b\d+ ?\/ ?10\b/g, ' ').replace(/[+&]/g, ' et ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map((w, i, a) => (w === 'i' && ROMAN[a[i + 1] === 'et' ? a[i + 2] : a[i + 1]] ? '1' : (w === 'x' || w === 'v') && !/^(et|x|v|\d+)$/.test(a[i + 1] || '') ? w : ROMAN[w] || w));
+    const t = cut(title), qt = new Set(cut(query)); // « Shenmue I & II », « Pikmin 1 + 2 » cherchés tels quels
+    const yr = (n) => /^(19|20)\d\d$/.test(n), ok = (n) => /^\d{1,2}$/.test(n) || yr(n);
+    for (let i = 0; i < t.length; i++) {
+      if (!ok(t[i]) || /^(ps|playstation|switch|pegi)$/.test(t[i - 1] || '')) continue;
+      const link = /^(et|and|e|y|und)$/.test(t[i + 1] || ''), j = i + (link ? 2 : 1), a = t[i], b = t[j] || '';
+      if (!ok(b) || a === b || yr(a) !== yr(b) || UNIT.has(foldWord(t[j + 1] || ''))) continue;
+      if (!link && +b !== +a + 1) continue;
+      const known = (n) => qt.has(n) || qa.nums.includes(n) || qa.nums.includes(n.slice(-2)) && yr(n);
+      if (!known(a) || !known(b)) return true;
     }
     return false;
   }
@@ -437,13 +516,19 @@
     'couette', 'montre', 'bracelet', 'collier', 'pendentif', 'badges?', 'pins', 'stickers?', 'autocollants?', 'magnets?', 'jouets?', 'deguisement', 'costume',
     'blu ?ray', 'saison \\d+', 'cartes? pokemon', 'pokemon cartes?(?! de jeu| jeu| seule?)', 'boosters?',
     'display', 'etb', 'coffret dresseur', 'tcg', 'jcc', 'holo', 'reverse', 'psa \\d+', 'pca', 'gradee?', 'classeur', 'portfolio', 'sleeves?', 'figurines?', 'statuette',
-    'lego(?= (pokemon|minecraft|mario|zelda|sonic)\\b)'].join('|') + ')\\b');
+    'hot ?wheels', 'bijoux?', 'bagues?', 'tome \\d+', 'raquettes?', 'puzzle \\d+', 'vinyle', 'casquettes?', 'porte ?clefs?',
+    'lego(?= (pokemon|minecraft|mario|zelda|sonic|nes|gb)\\b)'].join('|') + ')\\b');
   // Livres, films… seulement si l'annonce ne cite aucune console (« DVD Harry Potter » ; mais « Wonderbook : Le Livre des Sorts PS3 », jeux PS2 sur DVD).
-  const MERCH_NOPLAT = /\b(dvd|coffret dvd|livre(?! de la jungle)|roman|film|manga|bd|cahier|calendrier)\b/;
-  const GAME_ACC = /\b(joycon|cables?|chargeurs?|dock|housses?|sacoche|pochette|stylets?|micros?|microphones?|guitare|batterie|camera|eye ?toy|zapper|pistolet|carte memoire|memory card|capteur|alimentation|adaptateur|coque|grip|pokeball|poke ball plus|protection ecran)\b/;
-  const EMPTY = /\b(boite seule|boitier seul|boite sans (le )?jeu|boitier sans (le )?jeu|sans (le )?jeu|boite uniquement|boitier uniquement|empty box|box only|case only|solo custodia|solo scatola|solo caja|caja vacia|nur ovp|nur hulle|leerhulle|leere hulle)\b/;
+  const MERCH_NOPLAT = /\b(dvd|coffret dvd|livre(?! de la jungle)|roman|film|manga|bd|cahier|calendrier|buch|libro|book|vhs|k7)\b/;
+  const GAME_ACC = /\b(joycon|cables?|chargeurs?|dock|housses?|sacoche|pochette(?! (carton|cartonnee|d origine))|casques?|stylets?|micros?|microphones?|guitare|batterie|camera|eye ?toy|zapper|pistolet|carte memoire|memory card|capteur|alimentation|adaptateur|coques?|grip|pokeball|poke ball plus|protection ecran)\b/;
+  const EMPTY = /\b(boite seule|boitier seul|(boite|boitier)( \w+){0,8} sans (les? )?(jeu|cd|disque|umd|cartouche)|sans (le )?jeu|boite uniquement|boitier uniquement|empty box|box only|case only|solo custodia|solo scatola|solo caja|caja vacia|nur ovp|nur hulle|leerhulle|leere hulle)\b/;
   const BROKEN = /\b(defectueux|defectueuse|ne fonctionne pas|ne marche pas|ne se lance pas|ne lit pas|non fonctionnel|a reparer|en panne)\b/;
-  const FAKE = /\b(repro|reproduction|contrefacon|fausse cartouche|faux|fausse|bootleg|fake|copie)\b/;
+  const FAKE = /\b(repro|mod|moddee?|romhack|hack rom|reproduction|contrefacon|fausse cartouche|faux|fausse|bootleg|fake|copie)\b/;
+  // Pas de jeu dans le colis : code, clé, compte, monnaie du jeu, extension. « avec code VIP », « code non utilisé » restent.
+  const DIGITAL = /^(code|cle|compte|dlc|pass|carte prepayee)\b|\bcode$|\bcode (de |d )?(telechargement|activation|numerique|digital|dlc|psn|steam|eshop)\b|\bdematerialise\w*|\b(version|jeu|edition|format) (digitale?|numerique)\b|\bcarte prepayee\b|\b(season|expansion|battle) pass\b|\bcompte (psn|steam|ps ?\d|xbox|nintendo|epic)\b|\bmillions?\b/;
+  const DEMO = /\b(demo|disque de demo|version demo)\b/;
+  // Consoles que l'appli ne cote pas : « Halo Combat Evolved PC » n'est pas le jeu Xbox.
+  const OTHER_PLAT = /\b(pc|cd rom|steam|mac|amiga|amstrad|commodore|atari (2600|7800|st|jaguar|lynx)|neo ?geo|pc engine|mega cd|32x|virtual boy|3do|android|ipad|iphone)\b/;
   // Taille de vêtement donnée par Vinted (size_title) : ce n'est pas un jeu.
   const SIZE = /^(xxs|xs|s|m|l|xl|xxl|xxxl|\d?xl|\d{2}|\d{2} ?[/-] ?\d{2}|t ?\d{1,2}|\d{1,2} ans|\d{1,2} mois|eu ?\d{2}|w\d{2}.*)$/i;
   // Deux jeux vendus ensemble avec « et » ou « & » (« Mario Kart 8 Deluxe et Zelda Switch »), v44. On coupe le titre à chaque
@@ -454,30 +539,59 @@
     'nickel parfait parfaite impeccable comme facture garantie garanti original originale originaux authentique officiel prix ferme negociable boitier boite boites jaquette jaquettes notice notices manuel carte cartes code point points vip poster map plan livret ' +
     'complet complete rare collector steelbook francais anglais multi langue langues nouveau jamais ouvert ouverte ouverts utilise utilisee joue jouee peu bien super top cd dvd disque disques cartouche cartouches jeu jeux console switch envoyer envoye suivi suivie ' +
     'mondial relay remis entier entiere soin petit petite prevoir voir photo photos plus son sa ses tout toute tous dans plastique origine etui fourni fournis inclus incluse').split(' '));
-  const FAMOUS = new Set('minecraft fortnite fifa zelda splatoon tetris pokemon mario kirby sonic metroid pikmin bayonetta overwatch skyrim fallout cyberpunk uncharted battlefield tekken naruto crash spyro rayman spiderman'.split(' '));
+  const FAMOUS = new Set(('minecraft fortnite fifa zelda splatoon tetris pokemon mario kirby sonic metroid pikmin bayonetta overwatch skyrim fallout cyberpunk uncharted battlefield tekken naruto crash spyro rayman spiderman ' +
+    'sekiro bloodborne persona yakuza shinobi shenmue bioshock borderlands xenoblade onimusha okami killzone resistance ratchet daxter wolfenstein burnout forza halo starfield hogwarts returnal nintendogs layton wario yoshi').split(' '));
+  // Mots de vendeur, d'éditeur et d'état, en plus de PAIR_NOISE : ils ne nomment jamais un autre jeu.
+  const SELL = new Set([...PAIR_NOISE, ...('vend vends vendu vente achat acheter achete lien annonce annonces lire description desc jamais servi utilise neufs etat etats bonne bons excellent excellente propres correct correcte usure usage rayure rayures raye micro ' +
+    'part partie episode volume chapitre pochette fourreau seul seule seuls seules umd vrac carton cartonnee fah frg fra noe eur ukv sms gc tres super state rares dispo disponible serie console compatible retrogaming version origine boitiers livrets cadeaux pile sauvegarde sauvegardes save garantis vintage retro ancien ancienne culte mythique collection collectionneur gaming gamer geek enfant enfants noel cadeau idee ideal ideale port frais compris gratuit mondialrelay colissimo poste ' +
+    'rapidement soigneux soignes euro euros eur ttbe tbo abe tresbon playstations konami capcom ubisoft atari namco bandai square enix eidos bethesda rockstar activision thq acclaim infogrames blizzard warner koei tecmo electronic arts sports ' +
+    'disney pixar marvel dreamworks lucasarts microids nacon focus hedgehog dragon bandicoot francophone langue textes audio multilingue edition selects select choix joueurs joueur classics hits platinum platine essentials bestseller greatest ' +
+    'usato perfetto ottimo ottime condizioni buone nuovo come buen estado nuevo perfecto usado sehr gut zustand gebraucht neu anleitung werkt goed staat used good very excellent condition tested working great disc cartridge ' +
+    'ses mes leur leurs son sur dans chez deux trois quatre region zone free europeen europeenne europe eur boxart arcade action course combat plateforme sport rpg aventure').split(' ').map(foldWord), ...PAIR_NOISE].map((w) => w));
+  // Mot inconnu collé au nom du jeu : « Doom Eternal », « Tetris Attack », « Elden Ring Nightreign », « Deca Sports ». Souvent un autre jeu de la série,
+  // parfois le vrai sous-titre : c'est lot.js (sift) qui tranche en regardant les autres annonces. Rend ce mot, ou null.
+  // Recherche avec numéro (« Uncharted 2 ») : « Among Thieves » est le sous-titre du même jeu, on ne regarde que « … Edition ».
+  const HWORD = ['switch', 'nintendo', 'playstation', 'gamecube', 'gameboy', 'dreamcast', 'megadrive', 'advance', 'color']; // « swicth »
+  function subtitle(qa, ta, noise) {
+    const s = ta.seq, mine = (w) => qa.names.some((q) => near(q, w));
+    let a = -1, b = -1;
+    for (let i = 0; i < s.length; i++) if (mine(s[i])) { if (a < 0) a = i; b = i; }
+    if (a < 0) return null;
+    const odd = (w) => w && !HWORD.some((h) => near(h, w)) && !ta.plats.includes(w) && !/\d/.test(w) && (w.length > 2 || w === 'dx' || w === 'vr') && !SELL.has(w) && !noise.has(w) && !MNOISE.has(w);
+    const skip = (w) => w && !ta.plats.includes(w) && (noise.has(w) && !/^(jeu|jeux|pal)$/.test(w) || MNOISE.has(w));
+    let j = b + 1; while (skip(s[j])) j++;
+    if (odd(s[j]) && (!qa.nums.length || s.slice(j, j + 4).includes('edition'))) return s[j];
+    let i = a - 1; while (skip(s[i])) i--;
+    if (odd(s[i])) return s[i];
+    const num = s.findIndex((w) => qa.nums.includes(w)); // « Donkey Kong Country 2 Diddy's Kong Quest » : après le numéro, c'est le sous-titre
+    for (i = a + 1; i < (num > a ? num : b); i++) if (!mine(s[i]) && odd(s[i])) return s[i]; // « Wario Land Super Mario Land 3 »
+    return null;
+  }
+  // Mots du titre qui ne sont ni dans la recherche, ni du vocabulaire de vendeur.
+  const strangers = (qa, ta) => ta.names.filter((w) => !/\d/.test(w) && w.length > 2 && !SELL.has(w) && !qa.names.some((q) => near(q, w)));
   function pair(qa, title, canon, plats, noise) {
     const raw = String(title || '');
-    if (!/\bet\b|&|\band\b/i.test(raw)) return false;
-    const parts = raw.split(/\s+et\s+|\s*&\s*|\s+and\s+/i).map((p) => analyze(canon(p), plats, noise));
+    if (!/\bet\b|[&+]|\band\b| \/ /i.test(raw)) return false;
+    const cut = raw.split(/(\s+et\s+|\s*[&+]\s*|\s+and\s+|\s+\/\s+)/i), parts = [], weak = [];
+    for (let i = 0; i < cut.length; i += 2) { parts.push(analyze(canon(cut[i]), plats, noise)); weak.push(cut[i - 1] !== undefined && cut[i - 1].includes('/')); }
     if (parts.length < 2 || !qa.names.length) return false;
     // Plus petite suite de morceaux qui contient tout le nom (« Ratchet » + « Clank PS4 ») : les autres sont en plus.
     const has = (a, b) => qa.names.every((w) => parts.slice(a, b).some((p) => p.names.some((x) => x === w || near(w, x))));
     let from = -1, to = -1;
     for (let len = 1; len < parts.length && from < 0; len++) for (let a = 0; a + len <= parts.length; a++) if (has(a, a + len)) { from = a; to = a + len; break; }
     if (from < 0) return false;
-    return parts.some((p, k) => {
-      if (k >= from && k < to) return false;
-      const other = p.names.filter((w) => !/^\d+$/.test(w) && w.length > 2 && !PAIR_NOISE.has(w) && !qa.names.some((q) => near(q, w)));
-      return other.length >= 2 || other.some((w) => FAMOUS.has(w)) || (p.names.some((w) => qa.names.includes(w)) && p.nums.length > 0 && p.nums.some((n) => !qa.nums.includes(n)));
-    });
+    return parts.some((p, k) => (k < from || k >= to) && otherGame(qa, p, k < from ? weak[from] : weak[k]));
   }
   function offTopic(qc, ct, item, titlePlats) {
-    const m = (re) => { const x = ct.match(re); return x && !qc.includes(x[0]) ? x[0] : null; };
+    const m = (re, t = ct) => { const x = t.match(re); return x && !qc.includes(x[0]) ? x[0] : null; };
     if (m(MERCH) || (!titlePlats.length && m(MERCH_NOPLAT)) || (item && item.size && SIZE.test(String(item.size).trim()))) return 'produit dérivé';
     if (m(EMPTY) || (!titlePlats.length && m(/\bsteelbook\b/))) return 'boîte seule'; // steelbook sans console citée = le boîtier seul
     if (m(BROKEN)) return 'HS';
     if (m(FAKE)) return 'copie';
-    if (m(GAME_ACC)) return 'accessoire / console';
+    if (m(DIGITAL)) return 'code ou compte';
+    if (m(DEMO)) return 'démo';
+    if (!titlePlats.length && m(OTHER_PLAT)) return 'autre console';
+    if (m(GAME_ACC, ct.replace(/\bsans (les? |la |l )?\w+/g, ' '))) return 'accessoire / console';
     return null;
   }
 
@@ -489,19 +603,29 @@
     ['complet'], ['complete'], ['cib'], ['loose'], ['neuf'], ['neuve'], ['scelle'], ['scellee'], ['blister'], ['tbe'], ['occasion'], ['pal'], ['vf'], ['fra'], ['fr'],
     ['notice'], ['boite'], ['boitier'], ['manuel'], ['cartouche'], ['seul'], ['seule']];
   const fw = (w) => fold(w).replace(/[^a-z0-9+]+/g, '');
+  // « Nintendogs Labrador et ses amis » : « et ses amis » est commun à toute la série, il cachait la race (v45).
   // Mentions de collection qui ne font pas partie du nom du jeu : « Nouvelle façon de jouer ! » / « New Play Control! »
   // (rééditions Wii de jeux GameCube). Peu de vendeurs les écrivent : les exiger écartait la plupart des annonces
   // (« Pikmin 2 Wii ») et ne gardait que les plus chères. Retirées de la recherche et de la comparaison des titres.
-  const LABEL = /(?:^|\s)(?:nouvelle\s+fa[cç]on\s+de\s+jouer|new\s+play\s+control)\s*!?(?=\s|$)/gi;
+  const LABEL = /(?:^|\s)(?:nouvelle\s+fa[cç]on\s+de\s+jouer|new\s+play\s+control|(?:et|&)\s+ses\s+(?:nouveaux\s+)?amis|(?:&|and)\s+(?:new\s+)?friends)\s*!?(?=\s|$)/gi;
   function stripLabel(q) {
     const s = String(q || '');
     const out = s.replace(LABEL, ' ').replace(/\s+/g, ' ').trim();
     return out.length >= 2 ? out : s.trim();
   }
+  // Mot d'état qui fait partie du nom : un mot du nom avant ET après (« Layton et la Boîte de Pandore », « The Complete Saga »). Avant v45, la recherche
+  // partait sans ce mot (« et la de Pandore »).
+  const STATE1 = new Set(['boite', 'complet', 'complete', 'seul', 'seule', 'neuf', 'neuve', 'cartouche', 'manuel']), CW = new Set(COND_WORDS.flat());
+  function inName(w, i, p) {
+    const L = lot();
+    if (p.length > 1 || !STATE1.has(p[0]) || !L) return false;
+    const named = (a) => L.nameToks(a.join(' ')).some((x) => !CW.has(x) && !SELL.has(x));
+    return named(w.slice(0, i)) && named(w.slice(i + 1));
+  }
   function stripCond(q) {
     const w = String(q || '').split(/\s+/).filter(Boolean), f = w.map(fw), drop = new Array(w.length).fill(false);
     for (let i = 0; i < w.length; i++) {
-      for (const p of COND_WORDS) if (p.every((x, k) => f[i + k] === x)) { for (let k = 0; k < p.length; k++) drop[i + k] = true; break; }
+      for (const p of COND_WORDS) if (p.every((x, k) => f[i + k] === x) && !inName(w, i, p)) { for (let k = 0; k < p.length; k++) drop[i + k] = true; break; }
     }
     const out = w.filter((_, i) => !drop[i] && f[i] !== '').join(' ');
     return out.length >= 3 ? out : String(q || '').trim();
@@ -618,7 +742,7 @@
 
   // Mesures (test/stress_names.js) : remplacer la liste protégée par une autre.
   const setProtect = (words) => { PROTECT = new Set(words); FIXED.clear(); };
-  const api = { pair, analyze, near, dist, foldWord, otherVersion, spinOff, optional, sequel, bundle, offTopic, fix, stripCond, stripLabel, toEnglish, forSource, setProtect, ONE_LANG };
+  const api = { pair, several, subtitle, strangers, glue, analyze, near, dist, foldWord, otherVersion, spinOff, optional, sequel, bundle, offTopic, fix, stripCond, stripLabel, toEnglish, forSource, setProtect, ONE_LANG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.VH = root.VH || {}).query = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
